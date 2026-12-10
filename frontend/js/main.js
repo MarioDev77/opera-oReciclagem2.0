@@ -95,7 +95,7 @@
     const screen = $('#screen-' + name);
     if (name === 'results' && lastResult) {
       const level = LEVELS[lastResult.levelIndex];
-      screen.style.setProperty('--scene-image', 'url("/assets/backgrounds/bg' + level.bg + '.jpg")');
+      screen.style.setProperty('--scene-image', 'url("' + backgroundPath(level.bg, true) + '")');
     }
     screen.classList.add('active');
     currentScreen = name;
@@ -215,7 +215,7 @@
       const card = document.createElement('div');
       card.className = 'level-card' + (unlocked ? '' : ' locked');
       card.innerHTML =
-        '<img src="assets/backgrounds/bg' + lv.bg + '.jpg" alt="">' +
+        '<img src="' + backgroundPath(lv.bg) + '" alt="">' +
         '<div class="lvl-stars">' + '★'.repeat(stars) + '<span style="opacity:.35">' + '★'.repeat(3 - stars) + '</span></div>' +
         '<div class="lvl-num">' + lv.id + '</div>' +
         '<div class="lvl-name">' + lv.id + '. ' + lv.name + '<small>' + lv.mechName + '</small></div>';
