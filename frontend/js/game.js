@@ -499,10 +499,8 @@ class Game {
 
   _teach(text) {
     this.learn = { text }; this.learnT = 4.2; this.lastLessonText = text;
-    if (this.learnCooldown <= 0 && Storage.settings.voice && 'speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'pt-BR';
-      const voices = speechSynthesis.getVoices(); utterance.voice = voices.find(v => /^pt-BR$/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang)) || null;
-      speechSynthesis.speak(utterance); this.learnCooldown = 3.5;
+    if (this.learnCooldown <= 0 && Storage.settings.voice) {
+      AudioFX.speak(text, Storage.settings.volume, Storage.settings.voiceRate); this.learnCooldown = 3.5;
     }
   }
   repeatLesson() { if (this.lastLessonText) { this.learnCooldown = 0; this._teach(this.lastLessonText); } }

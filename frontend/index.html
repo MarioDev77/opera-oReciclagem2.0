@@ -53,6 +53,7 @@
         <label class="setting-row"><span>Sons do jogo</span><input id="setting-sound" type="checkbox"></label>
         <label class="setting-row"><span>Voz do Crisoman</span><input id="setting-voice" type="checkbox"></label>
         <label class="setting-row setting-volume"><span>Volume</span><input id="setting-volume" type="range" min="0" max="100" step="5" value="65"><output id="setting-volume-value">65%</output></label>
+        <label class="setting-row setting-volume"><span>Ritmo da fala</span><input id="setting-voice-rate" type="range" min="80" max="110" step="5" value="95"><output id="setting-voice-rate-value">95%</output></label>
         <label class="setting-row"><span>Reduzir animações</span><input id="setting-motion" type="checkbox"></label>
         <label class="setting-row"><span>Texto ampliado</span><input id="setting-large-text" type="checkbox"></label>
         <label class="setting-row"><span>Botões maiores</span><input id="setting-large-buttons" type="checkbox"></label>
@@ -65,20 +66,26 @@
   </section>
 
   <!-- ============ CRISOMAN ENSINA ============ -->
-  <section id="screen-learn" class="screen">
-    <div class="panel wide learn-panel">
-      <h2 class="panel-title">CRISOMAN ENSINA</h2>
-      <div class="learn-welcome"><img src="assets/sprites/crisoman_idle.png" alt="Crisoman, guia da reciclagem"><p id="learn-dialog" aria-live="polite">Olá, pequeno guardião! Eu sou o Crisoman. Vamos aprender a separar os materiais e cuidar do nosso planeta?</p></div>
-      <div class="learn-bins" aria-label="Cores das lixeiras">
-        <div><img src="assets/sprites/bin_paper.png" alt=""><b>PAPEL · AZUL</b><small>Jornais, folhas e papelão</small></div>
-        <div><img src="assets/sprites/bin_plastic.png" alt=""><b>PLÁSTICO · VERMELHA</b><small>Garrafas PET e embalagens vazias</small></div>
-        <div><img src="assets/sprites/bin_glass.png" alt=""><b>VIDRO · VERDE</b><small>Garrafas e potes de vidro</small></div>
-        <div><img src="assets/sprites/bin_metal.png" alt=""><b>METAL · AMARELA</b><small>Latas de alumínio e aço</small></div>
-      </div>
-      <div class="learn-question"><h3 id="learn-question-title">Vamos praticar!</h3><img id="learn-question-image" src="assets/sprites/mat_paper.png" alt="Folha de papel"><div id="learn-answers" class="learn-answers"></div><p id="learn-feedback" aria-live="polite"></p></div>
-      <div class="learn-safety"><p><img src="assets/sprites/mat_broken_glass.png" alt=""> Cacos podem machucar. Afaste-se e avise um adulto.</p><p><img src="assets/sprites/item_hazard.png" alt=""> Pilhas e baterias vão a pontos de coleta especiais. Chame um adulto.</p><p><img src="assets/sprites/mat_organic.png" alt=""> Cascas e restos de comida podem virar adubo na compostagem.</p><p><img src="assets/sprites/mat_trash.png" alt=""> Rejeitos não são recicláveis: descarte conforme a orientação local.</p></div>
-      <div class="learn-actions"><button id="btn-repeat-lesson" class="btn btn-small">&#128266; OUVIR / REPETIR</button><button id="btn-voice-lesson" class="btn btn-small" aria-pressed="false">ÁUDIO: LIGADO</button><button id="btn-motion" class="btn btn-small" aria-pressed="false">REDUZIR ANIMAÇÕES: NÃO</button></div>
-      <div class="learn-actions"><button id="btn-start-learning" class="btn btn-big" disabled>&#9654; JOGAR PARA APRENDER</button><button class="btn btn-back" data-goto="menu">VOLTAR</button></div>
+  <section id="screen-learn" class="screen learn-reference">
+    <img class="learn-reference-art" src="assets/backgrounds/learn_reference.png" alt="Modo Aprender Crisoverde: Crisoman apresenta os materiais recicláveis e pergunta onde descartar uma folha de papel.">
+    <div class="learn-reference-hotspots" aria-label="Atividade interativa do Modo Aprender">
+      <button class="learn-reference-hit learn-home-hit btn-back" data-goto="menu" aria-label="Voltar ao menu principal" type="button"></button>
+      <button id="btn-repeat-lesson" class="learn-reference-hit learn-guide-hit" aria-label="Ouvir a fala do Crisoman" type="button"></button>
+      <button class="learn-reference-hit learn-bin-hit" data-bin="paper" aria-label="Lixeira azul: papel" type="button"></button>
+      <button class="learn-reference-hit learn-bin-hit" data-bin="plastic" aria-label="Lixeira vermelha: plástico" type="button"></button>
+      <button class="learn-reference-hit learn-bin-hit" data-bin="glass" aria-label="Lixeira verde: vidro" type="button"></button>
+      <button class="learn-reference-hit learn-bin-hit" data-bin="metal" aria-label="Lixeira amarela: metal" type="button"></button>
+      <button id="btn-learn-prev" class="learn-reference-hit learn-prev-hit" aria-label="Voltar à atividade anterior" type="button"></button>
+      <button id="btn-learn-next" class="learn-reference-hit learn-next-hit" aria-label="Próxima atividade" type="button"></button>
+      <button id="btn-start-learning" class="learn-reference-hit learn-start-hit" aria-label="Começar a praticar no jogo" type="button" disabled></button>
+      <div id="learn-reference-question" class="learn-reference-question" aria-live="polite"></div>
+      <div id="learn-reference-feedback" class="learn-reference-feedback" aria-live="polite"></div>
+    </div>
+    <div class="learn-reference-accessible">
+      <h2 id="learn-question-title"></h2><p id="learn-dialog">Olá, pequeno guardião! Eu sou o Crisoman. Vamos aprender a separar os materiais e cuidar do nosso planeta?</p>
+      <p id="learn-feedback" aria-live="polite"></p><p id="learn-progress-label"></p><progress id="learn-progress" max="4" value="1"></progress>
+      <button id="btn-voice-lesson" type="button" aria-pressed="false">Voz ligada</button>
+      <button id="btn-motion" type="button" aria-pressed="false">Reduzir animações</button>
     </div>
   </section>
 

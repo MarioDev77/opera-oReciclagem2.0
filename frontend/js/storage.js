@@ -37,6 +37,7 @@ const Storage = {
       name: typeof st.name === 'string' && st.name ? this.cleanName(st.name) : '',
       voice: st.voice !== false,
       volume: Math.max(0, Math.min(1, Number.isFinite(Number(st.volume)) ? Number(st.volume) : 0.65)),
+      voiceRate: Math.max(0.8, Math.min(1.1, Number.isFinite(Number(st.voiceRate)) ? Number(st.voiceRate) : 0.95)),
       reducedMotion: st.reducedMotion === true,
       largeText: st.largeText === true,
       largeButtons: st.largeButtons === true,
@@ -46,7 +47,7 @@ const Storage = {
     const pr = (d.progress && typeof d.progress === 'object') ? d.progress : {};
     const stars = {};
     if (pr.stars && typeof pr.stars === 'object') for (let i = 1; i <= 9; i++) { const v = int(pr.stars[i], 0, 3, 0); if (v) stars[i] = v; }
-    d.progress = { unlocked: int(pr.unlocked, 1, 9, 1), stars };
+    d.progress = { unlocked: int(pr.unlocked, 1, 9, 1), stars, learningStep: int(pr.learningStep, 0, 4, 0) };
     const rw = (d.rewards && typeof d.rewards === 'object') ? d.rewards : {};
     const claimed = {};
     if (rw.claimed && typeof rw.claimed === 'object') Object.keys(rw.claimed).forEach(k => { if (/^(mission_[1-9]|ach_[a-z0-9]{1,12})$/.test(k) && rw.claimed[k] === true) claimed[k] = true; });

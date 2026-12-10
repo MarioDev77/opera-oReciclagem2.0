@@ -4,6 +4,29 @@ const AudioFX = {
   enabled: true,
   volume: 0.65,
 
+  speak(text, volume, rate) {
+    if (!('speechSynthesis' in window) || !text) return false;
+    const synth = window.speechSynthesis;
+    synth.cancel(); // Crisoman fala uma frase de cada vez, sem sobreposição.
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'pt-BR';
+    const voices = synth.getVoices();
+    const ptVoices = voices.filter(v => /^pt(?:-|_)/i.test(v.lang));
+    const warmNames = /francisca|luciana|gabriela|bruna|monica|raquel|leila|carolina|maria|feminina|female/i;
+    const voice = ptVoices.find(v => /^pt-BR$/i.test(v.lang) && warmNames.test(v.name))
+      || ptVoices.find(v => /^pt-BR$/i.test(v.lang))
+      || ptVoices.find(v => warmNames.test(v.name))
+      || ptVoices[0];
+    if (voice) utterance.voice = voice;
+    utterance.pitch = 1.12;
+    utterance.rate = Math.max(0.8, Math.min(1.1, Number(rate) || 0.95));
+    utterance.volume = Math.max(0, Math.min(1, Number(volume) || 0));
+    synth.speak(utterance);
+    return true;
+  },
+
+  stopSpeech() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); },
+
   _ensure() {
     if (!this.ctx) {
       try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
