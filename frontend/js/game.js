@@ -4,6 +4,7 @@
    mesmos 1280 de largura, centralizado; a largura extra vira “laterais” do
    cenário onde ficam HUD e botões de toque. Assim a jogabilidade não muda. */
 const BASE_W = 1280, H = 720, MAX_W = 1800;
+const BIN_FOOT_Y = 704;
 let W = BASE_W;
 
 class Game {
@@ -619,6 +620,9 @@ class Game {
   _drawFloor(c) {
     if (this._has('river')) { this._drawRiverFloor(c); this._drawRecovery(c); return; }
     const id = this.level.id;
+    /* A floresta já tem grama no fundo ilustrado: deixe essa arte aparecer
+       inteira, sem adicionar um segundo chão ou uma faixa de gramado artificial. */
+    if (id === 1) { this._drawRecovery(c); return; }
     c.drawImage(this._getFloor(id), 0, 0);
     const fx = this['_fx' + id];
     if (fx) fx.call(this, c, this.mt, 636);
@@ -856,9 +860,11 @@ class Game {
     c.setTransform(ps, 0, 0, ps, 0, 0);       /* coordenadas lógicas (W x 720) → pixels reais */
     const bg = Sprites.bg(this.level.bg);
     if (bg && bg.complete && bg.width) {
-      /* fundo proporcional (cover): sem esticar; recorta só o excesso decorativo, mais por baixo (o piso cobre a base) */
+      /* Fundo proporcional: na floresta, enquadre mais o primeiro plano para
+         apoiar as lixeiras sobre a margem gramada, sem cobri-la com uma placa. */
       const sc = Math.max(W / bg.width, H / bg.height), dw = bg.width * sc, dh = bg.height * sc;
-      c.drawImage(bg, (W - dw) / 2, -(dh - H) * 0.3, dw, dh);
+      const verticalCrop = this.level.id === 1 ? 0.78 : 0.3;
+      c.drawImage(bg, (W - dw) / 2, -(dh - H) * verticalCrop, dw, dh);
     } else { c.fillStyle = '#123'; c.fillRect(0, 0, W, H); }
     this._drawFloor(c);
     if (this._has('smog') && this.smog > 0) {            /* POLUIÇÃO: névoa descendo do topo */
@@ -878,7 +884,7 @@ class Game {
       const bx = this.binCur[bin];
       let scale = 1;
       if (fx) scale = 1 + Math.sin(fx * 20) * 0.06;
-      const bw = 200 * scale, bh = 220 * scale;
+      const bw = 145 * scale, bh = 185 * scale;
       const bv = this.binV[bin] || 0;
       if (this._has('ice')) {                           /* GELO: marcas de derrapagem */
         const len = Math.min(110, Math.abs(bv) * 1.1), sg = -Math.sign(bv);
@@ -887,16 +893,21 @@ class Game {
         c.globalAlpha = 0.28; c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(bx, 710, 82, 12, 0, 0, 6.29); c.fill();
         c.restore();
       }
+      if (!this._has('river')) {
+        c.save(); c.globalAlpha = 0.28; c.fillStyle = 'rgba(12,30,18,.72)';
+        c.shadowColor = 'rgba(4,20,12,.5)'; c.shadowBlur = 11;
+        c.beginPath(); c.ellipse(bx, BIN_FOOT_Y + 2, bw * 0.38, 7, 0, 0, 6.29); c.fill(); c.restore();
+      }
       if (this.swapT > 0 && Math.abs(bv) > 30) {        /* RODÍZIO: rastro de movimento */
         c.save();
         for (let k = 1; k <= 3; k++) {
           c.globalAlpha = 0.2 / k * Math.min(1, this.swapT * 2);
-          c.drawImage(img, bx - bw / 2 - Math.max(-130, Math.min(130, bv * 0.035)) * k, 712 - bh, bw, bh);
+          c.drawImage(img, bx - bw / 2 - Math.max(-130, Math.min(130, bv * 0.035)) * k, BIN_FOOT_Y - bh, bw, bh);
         }
         c.restore();
       }
       if (this._has('river')) this._drawBinInWater(c, img, bin, bx, bw, bh);
-      else c.drawImage(img, bx - bw / 2, 712 - bh, bw, bh);
+      else c.drawImage(img, bx - bw / 2, BIN_FOOT_Y - bh, bw, bh);
       if (fx) {
         c.save();
         c.globalAlpha = Math.min(fx * 1.6, 0.55);
