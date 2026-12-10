@@ -30,7 +30,7 @@ const LEVELS = [
     mission:{ text:'Termine com 20s ou mais sobrando', reward:50, test:res => res.timeLeft>=20 },
     goal:18, time:85, spawn:[1.05,1.6], speed:[170,230], types:['mat_metal_can','mat_pet_bottle','mat_plastic_pack','mat_glass_bottle','mat_paper','mat_cardboard'],
     special:0.12, hazard:0.06, organic:0.15, catchW:72 },
-  { id:4, name:'MONTANHA', desc:'Desafio de precisão: zona menor', bg:4,
+  { id:4, name:'GELEIRA', desc:'Desafio de precisão no bioma congelado', bg:4,
     mech:['ice'], mechName:'GELO', mechTip:'Chão escorregadio e resíduos congelados: toque 2 vezes!',
     mission:{ text:'Termine sem nenhum erro', reward:60, test:res => res.errors===0 },
     goal:20, time:90, spawn:[0.95,1.5], speed:[190,250], types:['mat_metal_can','mat_pet_bottle','mat_glass_bottle','mat_paper','mat_newspaper'],

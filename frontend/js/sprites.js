@@ -12,7 +12,7 @@ const BACKGROUND_FILES = {
   1: 'bg1_forest_v2.webp',
   2: 'bg2_river_v2.webp',
   3: 'bg3_citypark_v2.webp',
-  4: 'bg4_mountain_v2.webp',
+  4: 'bg4_glacier_v3.webp',
   5: 'bg5_beach_v2.webp',
   6: 'bg6_desert_v2.webp',
   7: 'bg7_ecocity_v2.webp',
