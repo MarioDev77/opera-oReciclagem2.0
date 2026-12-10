@@ -9,7 +9,7 @@ const Storage = {
       this.data = JSON.parse(localStorage.getItem(this.KEY)) || {};
     } catch (e) { this.data = {}; }
     if (!this.data || typeof this.data !== 'object' || Array.isArray(this.data)) this.data = {};
-    this.data.settings = this.data.settings || { sound:true, name:'' };
+    this.data.settings = this.data.settings || { sound:false, name:'' };
     this.data.progress = this.data.progress || { unlocked:1, stars:{} };
     this.data.rewards  = this.data.rewards || { eco:0, claimed:{} };
     this.data.rewards.claimed = this.data.rewards.claimed || {};
@@ -32,7 +32,17 @@ const Storage = {
   _sanitize() {
     const d = this.data, int = (v, lo, hi, def) => { v = Math.floor(Number(v)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
     const st = (d.settings && typeof d.settings === 'object') ? d.settings : {};
-    d.settings = { sound: st.sound !== false, name: typeof st.name === 'string' && st.name ? this.cleanName(st.name) : '', voice: st.voice !== false, reducedMotion: st.reducedMotion === true };
+    d.settings = {
+      sound: st.sound === true,
+      name: typeof st.name === 'string' && st.name ? this.cleanName(st.name) : '',
+      voice: st.voice !== false,
+      volume: Math.max(0, Math.min(1, Number.isFinite(Number(st.volume)) ? Number(st.volume) : 0.65)),
+      reducedMotion: st.reducedMotion === true,
+      largeText: st.largeText === true,
+      largeButtons: st.largeButtons === true,
+      highContrast: st.highContrast === true,
+      simpleInstructions: st.simpleInstructions === true,
+    };
     const pr = (d.progress && typeof d.progress === 'object') ? d.progress : {};
     const stars = {};
     if (pr.stars && typeof pr.stars === 'object') for (let i = 1; i <= 9; i++) { const v = int(pr.stars[i], 0, 3, 0); if (v) stars[i] = v; }

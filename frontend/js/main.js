@@ -17,12 +17,14 @@
 
   Storage.load();
   AudioFX.enabled = Storage.settings.sound;
+  AudioFX.volume = Storage.settings.volume;
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia('(pointer:coarse)').matches)) document.body.classList.add('touch');
   const IS_TOUCH = document.body.classList.contains('touch');
 
   let currentScreen = 'menu';
   let difficulty = 'medium';
   let gameMode = 'challenge';
+  let settingsReturnFocus = null;
   let game = null;
   let lastResult = null;
   let scoreSaved = false;
@@ -81,11 +83,20 @@
   /* ---------- navegação ---------- */
   function show(name) {
     if (name !== 'learn' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    $('#challenge-dialog').classList.remove('active');
+    $('#overlay-accessibility').classList.remove('active');
     $$('.screen').forEach(s => s.classList.remove('active'));
     $('#screen-' + name).classList.add('active');
     currentScreen = name;
     if (name !== 'game') $('#overlay-pause').classList.remove('active');
     applyLayout();
+  }
+
+  function reactCharacter(id) {
+    const char = $('#' + id);
+    if (!char || document.body.classList.contains('reduce-motion')) return;
+    char.classList.remove('react'); void char.offsetWidth; char.classList.add('react');
+    setTimeout(() => char.classList.remove('react'), 420);
   }
 
   /* ---------- layout responsivo: ocupa toda a área visível ---------- */
@@ -325,8 +336,13 @@
   });
 
   /* ---------- botões ---------- */
-  $('#btn-play').addEventListener('click', () => { AudioFX.click(); gameMode = 'challenge'; renderLevels(); show('levels'); });
-  $('#btn-learn').addEventListener('click', () => { AudioFX.click(); lessonIndex = 0; $('#btn-start-learning').disabled = true; show('learn'); showLessonQuestion(); speakLesson($('#learn-dialog').textContent); });
+  $('#btn-play').addEventListener('click', () => {
+    AudioFX.click(); reactCharacter('home-crisogril'); $('#challenge-dialog').classList.add('active');
+    document.querySelector('.challenge-diffs .selected')?.focus();
+  });
+  $('#btn-difficulty-start').addEventListener('click', () => { AudioFX.click(); gameMode = 'challenge'; renderLevels(); show('levels'); });
+  $('#btn-challenge-cancel').addEventListener('click', () => { $('#challenge-dialog').classList.remove('active'); $('#btn-play').focus(); });
+  $('#btn-learn').addEventListener('click', () => { AudioFX.click(); reactCharacter('home-crisoman'); lessonIndex = 0; $('#btn-start-learning').disabled = true; show('learn'); showLessonQuestion(); speakLesson($('#learn-dialog').textContent); });
   $('#btn-start-learning').addEventListener('click', () => { if (!$('#btn-start-learning').disabled) startGame(0, 'learn'); });
   $('#btn-game-voice').addEventListener('click', function () {
     Storage.settings.voice = !Storage.settings.voice; Storage.save();
@@ -337,24 +353,34 @@
   });
   $('#btn-repeat-lesson').addEventListener('click', () => speakLesson($('#learn-dialog').textContent));
   $('#btn-voice-lesson').addEventListener('click', function () { Storage.settings.voice = !Storage.settings.voice; Storage.save(); this.setAttribute('aria-pressed', String(Storage.settings.voice)); this.textContent = 'ÁUDIO: ' + (Storage.settings.voice ? 'LIGADO' : 'DESLIGADO'); if (!Storage.settings.voice && 'speechSynthesis' in window) window.speechSynthesis.cancel(); else speakLesson($('#learn-dialog').textContent); });
-  $('#btn-motion').addEventListener('click', function () { Storage.settings.reducedMotion = !Storage.settings.reducedMotion; Storage.save(); document.body.classList.toggle('reduce-motion', Storage.settings.reducedMotion); this.setAttribute('aria-pressed', String(Storage.settings.reducedMotion)); this.textContent = 'REDUZIR ANIMAÇÕES: ' + (Storage.settings.reducedMotion ? 'SIM' : 'NÃO'); });
+  $('#btn-motion').addEventListener('click', function () { Storage.settings.reducedMotion = !Storage.settings.reducedMotion; Storage.save(); applyAccessibilitySettings(); this.setAttribute('aria-pressed', String(Storage.settings.reducedMotion)); this.textContent = 'REDUZIR ANIMAÇÕES: ' + (Storage.settings.reducedMotion ? 'SIM' : 'NÃO'); });
   $('#btn-achv').addEventListener('click', () => { AudioFX.click(); renderAchievements(); show('achv'); });
   $('#btn-howto').addEventListener('click', () => { AudioFX.click(); show('howto'); });
   $('#btn-fullscreen').addEventListener('click', () => { AudioFX.click(); toggleFullscreen(); });
+  $('#btn-accessibility').addEventListener('click', openAccessibility);
+  $('#btn-settings').addEventListener('click', openAccessibility);
+  $('#btn-access-close').addEventListener('click', closeAccessibility);
   $('#btn-sound').addEventListener('click', function () {
     AudioFX.enabled = !AudioFX.enabled;
     Storage.setSound(AudioFX.enabled);
-    this.innerHTML = AudioFX.enabled ? '&#128266;' : '&#128263;';
+    this.innerHTML = AudioFX.enabled ? '&#128266;' : '&#128264;';
+    this.setAttribute('aria-label', AudioFX.enabled ? 'Desativar áudio' : 'Ativar áudio');
+    this.title = AudioFX.enabled ? 'Desativar áudio' : 'Ativar áudio';
+    this.setAttribute('aria-pressed', String(AudioFX.enabled));
+    $('#setting-sound').checked = AudioFX.enabled;
     if (AudioFX.enabled) AudioFX.click();
   });
-  $('#btn-sound').innerHTML = AudioFX.enabled ? '&#128266;' : '&#128263;';
+  $('#btn-sound').innerHTML = AudioFX.enabled ? '&#128266;' : '&#128264;';
+  $('#btn-sound').setAttribute('aria-label', AudioFX.enabled ? 'Desativar áudio' : 'Ativar áudio');
+  $('#btn-sound').title = AudioFX.enabled ? 'Desativar áudio' : 'Ativar áudio';
+  $('#btn-sound').setAttribute('aria-pressed', String(AudioFX.enabled));
 
   $$('.btn-back').forEach(b => b.addEventListener('click', () => { AudioFX.click(); show(b.dataset.goto); }));
 
   $$('.btn-diff').forEach(b => b.addEventListener('click', () => {
     AudioFX.click();
     difficulty = b.dataset.diff;
-    $$('.btn-diff').forEach(x => x.classList.toggle('selected', x === b));
+    $$('.btn-diff').forEach(x => { x.classList.toggle('selected', x === b); x.setAttribute('aria-pressed', String(x === b)); });
   }));
 
   $('#btn-pause-dom').addEventListener('click', () => pauseGame(true));
@@ -379,7 +405,61 @@
   $('#btn-replay').addEventListener('click', () => { AudioFX.click(); startGame(lastResult.levelIndex); });
   $('#btn-menu2').addEventListener('click', () => { AudioFX.click(); gameMode = 'challenge'; renderLevels(); show('levels'); });
 
-  document.body.classList.toggle('reduce-motion', !!Storage.settings.reducedMotion);
+  function applyAccessibilitySettings() {
+    const s = Storage.settings;
+    const systemReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.body.classList.toggle('reduce-motion', s.reducedMotion || !!systemReduce);
+    document.body.classList.toggle('large-text', s.largeText);
+    document.body.classList.toggle('large-buttons', s.largeButtons);
+    document.body.classList.toggle('high-contrast', s.highContrast);
+    document.body.classList.toggle('simple-instructions', s.simpleInstructions);
+  }
+  function syncAccessibilityControls() {
+    const s = Storage.settings;
+    $('#setting-sound').checked = s.sound; $('#setting-voice').checked = s.voice;
+    $('#setting-volume').value = Math.round(s.volume * 100); $('#setting-volume-value').value = Math.round(s.volume * 100) + '%';
+    $('#setting-motion').checked = s.reducedMotion; $('#setting-large-text').checked = s.largeText;
+    $('#setting-large-buttons').checked = s.largeButtons; $('#setting-contrast').checked = s.highContrast;
+    $('#setting-simple').checked = s.simpleInstructions;
+  }
+  function openAccessibility() {
+    AudioFX.click(); settingsReturnFocus = document.activeElement; syncAccessibilityControls(); $('#overlay-accessibility').classList.add('active'); $('#setting-sound').focus();
+  }
+  function closeAccessibility() { $('#overlay-accessibility').classList.remove('active'); (settingsReturnFocus || $('#btn-settings')).focus(); settingsReturnFocus = null; }
+  [
+    ['setting-sound','sound'],['setting-voice','voice'],['setting-motion','reducedMotion'],
+    ['setting-large-text','largeText'],['setting-large-buttons','largeButtons'],['setting-contrast','highContrast'],['setting-simple','simpleInstructions'],
+  ].forEach(([id,key]) => $('#' + id).addEventListener('change', function () {
+    Storage.settings[key] = this.checked;
+    if (key === 'sound') {
+      AudioFX.enabled = this.checked; $('#btn-sound').innerHTML = this.checked ? '&#128266;' : '&#128264;';
+      $('#btn-sound').setAttribute('aria-label', this.checked ? 'Desativar áudio' : 'Ativar áudio'); $('#btn-sound').setAttribute('aria-pressed', String(this.checked));
+      $('#btn-sound').title = this.checked ? 'Desativar áudio' : 'Ativar áudio';
+    }
+    if (key === 'voice' && !this.checked && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    Storage.save(); applyAccessibilitySettings();
+  }));
+  $('#setting-volume').addEventListener('input', function () {
+    AudioFX.volume = Number(this.value) / 100; Storage.settings.volume = AudioFX.volume;
+    $('#setting-volume-value').value = this.value + '%'; Storage.save();
+  });
+  $('#challenge-dialog').addEventListener('click', e => { if (e.target === $('#challenge-dialog')) $('#btn-challenge-cancel').click(); });
+  $('#overlay-accessibility').addEventListener('click', e => { if (e.target === $('#overlay-accessibility')) closeAccessibility(); });
+  window.addEventListener('keydown', e => {
+    const modal = $('#overlay-accessibility').classList.contains('active') ? $('#overlay-accessibility') : ($('#challenge-dialog').classList.contains('active') ? $('#challenge-dialog') : null);
+    if (modal && e.key === 'Tab') {
+      const focusable = [...modal.querySelectorAll('button:not([disabled]),input:not([disabled])')];
+      if (focusable.length) {
+        if (e.shiftKey && document.activeElement === focusable[0]) { e.preventDefault(); focusable[focusable.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === focusable[focusable.length - 1]) { e.preventDefault(); focusable[0].focus(); }
+      }
+    }
+    if (e.code === 'Escape') {
+      if ($('#overlay-accessibility').classList.contains('active')) closeAccessibility();
+      else if ($('#challenge-dialog').classList.contains('active')) $('#btn-challenge-cancel').click();
+    }
+  });
+  applyAccessibilitySettings(); syncAccessibilityControls();
   $('#btn-voice-lesson').setAttribute('aria-pressed', String(Storage.settings.voice));
   $('#btn-voice-lesson').textContent = 'ÁUDIO: ' + (Storage.settings.voice ? 'LIGADO' : 'DESLIGADO');
   $('#btn-game-voice').textContent = Storage.settings.voice ? '🔊' : '🔇';
@@ -395,8 +475,8 @@
 
   /* ---------- teclado ---------- */
   window.addEventListener('keydown', e => {
-    if (currentScreen === 'menu' && (e.code === 'Enter' || e.code === 'Space')) {
-      e.preventDefault(); renderLevels(); show('levels'); return;
+    if (currentScreen === 'menu' && e.code === 'Enter' && !$('#challenge-dialog').classList.contains('active') && !$('#overlay-accessibility').classList.contains('active') && !e.target.closest('button,input')) {
+      e.preventDefault(); $('#btn-play').click(); return;
     }
     if (currentScreen !== 'game' || !game) return;
     if (e.code === 'KeyP' || e.code === 'Escape') { pauseGame(!game.paused); }

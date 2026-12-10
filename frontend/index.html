@@ -21,30 +21,45 @@
 
   <!-- ============ TELA INICIAL ============ -->
   <section id="screen-menu" class="screen active">
-    <div class="menu-bg"></div>
-    <div class="menu-particles"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span><span style="--i:12"></span><span style="--i:13"></span><span style="--i:14"></span><span style="--i:15"></span></div>
-    <img class="menu-char left" src="assets/sprites/crisoman_idle.png" alt="Crisoman">
-    <img class="menu-char right" src="assets/sprites/crisogril_idle.png" alt="Crisogril">
-    <div class="menu-panel">
-      <div class="logo">
-        <div class="logo-recycle">&#9851;</div>
-        <h1>OPERAÇÃO</h1>
-        <h2>RECICLAGEM</h2>
-        <h3>CRISOVERDE</h3>
+    <div class="menu-reference-frame">
+      <img class="menu-reference-image" src="assets/backgrounds/menu_reference.png" alt="Tela inicial Crisoverde: Modo Aprender, Modo Desafio, Como Jogar, Conquistas e Acessibilidade">
+      <div class="reference-hotspots" aria-label="Ações da tela inicial">
+        <button id="btn-sound" class="reference-hotspot hs-sound" type="button" aria-label="Ativar áudio" title="Ativar áudio" aria-pressed="false">Áudio</button>
+        <button id="btn-settings" class="reference-hotspot hs-settings" type="button" aria-label="Abrir configurações">Configurações</button>
+        <button id="btn-learn" class="reference-hotspot hs-learn" type="button" aria-label="Modo Aprender">Modo Aprender</button>
+        <button id="btn-play" class="reference-hotspot hs-challenge" type="button" aria-label="Modo Desafio">Modo Desafio</button>
+        <button id="btn-howto" class="reference-hotspot hs-howto" type="button" aria-label="Como Jogar">Como Jogar</button>
+        <button id="btn-achv" class="reference-hotspot hs-achievements" type="button" aria-label="Conquistas">Conquistas</button>
+        <button id="btn-accessibility" class="reference-hotspot hs-accessibility" type="button" aria-label="Acessibilidade">Acessibilidade</button>
       </div>
-      <button id="btn-play" class="btn btn-big">&#9654; JOGAR</button>
-      <button id="btn-learn" class="btn btn-big learn-entry">&#9733; MODO APRENDER</button>
-      <div class="diff-label">SELECIONE A DIFICULDADE</div>
-      <div class="diff-group">
-        <button class="btn btn-diff" data-diff="easy">FÁCIL</button>
-        <button class="btn btn-diff selected" data-diff="medium">MÉDIO</button>
-        <button class="btn btn-diff" data-diff="hard">DIFÍCIL</button>
+    </div>
+    <div id="challenge-dialog" class="overlay menu-dialog" role="dialog" aria-modal="true" aria-labelledby="challenge-title">
+      <div class="panel settings-card">
+        <h2 id="challenge-title" class="panel-title">Escolha a dificuldade</h2>
+        <p class="panel-sub">Você pode mudar depois, a cada partida.</p>
+        <div class="diff-group challenge-diffs">
+          <button class="btn btn-diff" data-diff="easy" aria-pressed="false" type="button">Fácil</button>
+          <button class="btn btn-diff selected" data-diff="medium" aria-pressed="true" type="button">Médio</button>
+          <button class="btn btn-diff" data-diff="hard" aria-pressed="false" type="button">Difícil</button>
+        </div>
+        <button id="btn-difficulty-start" class="btn settings-primary" type="button">ESCOLHER FASE</button>
+        <button id="btn-challenge-cancel" class="btn settings-secondary" type="button">VOLTAR</button>
       </div>
-      <div class="menu-row">
-        <button id="btn-howto" class="btn btn-small">&#10067; COMO JOGAR</button>
-        <button id="btn-achv" class="btn btn-small">&#127942; CONQUISTAS</button>
-        <button id="btn-fullscreen" class="btn btn-icon" title="Tela cheia">&#9974;</button>
-        <button id="btn-sound" class="btn btn-icon" title="Som">&#128266;</button>
+    </div>
+    <div id="overlay-accessibility" class="overlay menu-dialog" role="dialog" aria-modal="true" aria-labelledby="access-title">
+      <div class="panel settings-card accessibility-card">
+        <h2 id="access-title" class="panel-title">Acessibilidade e configurações</h2>
+        <p class="panel-sub">Escolha os ajustes mais confortáveis para você.</p>
+        <label class="setting-row"><span>Sons do jogo</span><input id="setting-sound" type="checkbox"></label>
+        <label class="setting-row"><span>Voz do Crisoman</span><input id="setting-voice" type="checkbox"></label>
+        <label class="setting-row setting-volume"><span>Volume</span><input id="setting-volume" type="range" min="0" max="100" step="5" value="65"><output id="setting-volume-value">65%</output></label>
+        <label class="setting-row"><span>Reduzir animações</span><input id="setting-motion" type="checkbox"></label>
+        <label class="setting-row"><span>Texto ampliado</span><input id="setting-large-text" type="checkbox"></label>
+        <label class="setting-row"><span>Botões maiores</span><input id="setting-large-buttons" type="checkbox"></label>
+        <label class="setting-row"><span>Contraste reforçado</span><input id="setting-contrast" type="checkbox"></label>
+        <label class="setting-row"><span>Instruções simplificadas</span><input id="setting-simple" type="checkbox"></label>
+        <button id="btn-fullscreen" class="btn settings-secondary" type="button">&#9974; TELA CHEIA</button>
+        <button id="btn-access-close" class="btn settings-primary" type="button">CONCLUÍDO</button>
       </div>
     </div>
   </section>

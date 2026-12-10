@@ -2,6 +2,7 @@
 const AudioFX = {
   ctx: null,
   enabled: true,
+  volume: 0.65,
 
   _ensure() {
     if (!this.ctx) {
@@ -12,7 +13,7 @@ const AudioFX = {
   },
 
   _tone(freq, dur, type, vol, slideTo) {
-    if (!this.enabled) return;
+    if (!this.enabled || this.volume <= 0) return;
     const ctx = this._ensure(); if (!ctx) return;
     const t = ctx.currentTime;
     const o = ctx.createOscillator();
@@ -20,7 +21,7 @@ const AudioFX = {
     o.type = type || 'sine';
     o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(vol || 0.15, t);
+    g.gain.setValueAtTime((vol || 0.15) * this.volume, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(ctx.destination);
     o.start(t); o.stop(t + dur + 0.02);
