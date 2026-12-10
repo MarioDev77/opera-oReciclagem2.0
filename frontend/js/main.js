@@ -34,7 +34,15 @@
     { label:'uma garrafa de vidro', bin:'glass', prompt:'Onde devemos descartar uma garrafa de vidro?', explain:'Isso mesmo! Garrafas de vidro vão na lixeira verde. Cacos devem ser manuseados por um adulto.' },
     { label:'uma lata de alumínio', bin:'metal', prompt:'Onde devemos descartar uma lata de alumínio?', explain:'Isso mesmo! Latas são de metal e vão na lixeira amarela.' },
   ];
-  let lessonIndex = Math.min(4, Storage.progress.learningStep || 0), lessonCorrect = false, lessonFurthest = lessonIndex;
+  const lessonStepCount = lessonQuestions.length + 2;
+  const binLessons = {
+    paper: { name:'Lixeira azul · PAPEL', text:'Recebe jornais, folhas e papelão limpos e secos. Papel engordurado ou molhado pode não ser reciclável.' },
+    plastic: { name:'Lixeira vermelha · PLÁSTICO', text:'Recebe garrafas PET, copos e embalagens plásticas vazias. Se puder, deixe tudo limpo.' },
+    glass: { name:'Lixeira verde · VIDRO', text:'Recebe garrafas e potes de vidro. Cacos são perigosos: peça sempre ajuda a um adulto.' },
+    metal: { name:'Lixeira amarela · METAL', text:'Recebe latas de alumínio e de aço vazias. Embalagens limpas ajudam na reciclagem.' },
+  };
+  let lessonIndex = Math.min(lessonStepCount, Storage.progress.learningStep || 0), lessonCorrect = false, lessonFurthest = lessonIndex;
+  const learnedBins = new Set();
 
   function speakLesson(text) {
     if (!Storage.settings.voice) return;
@@ -42,18 +50,43 @@
   }
 
   function showLessonQuestion() {
-    const q = lessonQuestions[lessonIndex];
-    $('#learn-progress-label').textContent = q ? 'Atividade ' + (lessonIndex + 1) + ' de ' + lessonQuestions.length : 'Aprendizado concluído';
-    $('#learn-progress').value = Math.min(lessonIndex + 1, lessonQuestions.length);
+    const q = lessonIndex >= 2 && lessonIndex < lessonStepCount ? lessonQuestions[lessonIndex - 2] : null;
+    const stageLabel = lessonIndex === 0 ? 'Aprender 1 de 2 · O que é reciclável?' : lessonIndex === 1 ? 'Aprender 2 de 2 · Conheça as lixeiras' : lessonIndex < lessonStepCount ? 'Praticar ' + (lessonIndex - 1) + ' de 4' : 'Aprendizado concluído';
+    $('#learn-progress-label').textContent = stageLabel;
+    $('#learn-progress').value = Math.min(lessonIndex + 1, lessonStepCount);
     $('#btn-learn-prev').disabled = false;
-    lessonCorrect = !!q && lessonIndex < lessonFurthest;
-    $('#btn-learn-next').disabled = !q || !lessonCorrect;
-    $('#btn-start-learning').disabled = !!q;
+    lessonCorrect = lessonIndex < lessonFurthest;
+    $('#btn-learn-next').disabled = lessonIndex >= lessonStepCount || (lessonIndex === 1 ? learnedBins.size < 4 && !lessonCorrect : !lessonCorrect);
+    $('#btn-start-learning').disabled = lessonIndex < lessonStepCount;
     $('#learn-reference-feedback').classList.remove('visible');
     $$('.learn-bin-hit').forEach(b => b.classList.remove('answer-correct','answer-wrong'));
-    if (!q) {
+    if (lessonIndex === 0) {
+      const title = 'O que são materiais recicláveis?';
+      const message = 'São materiais que podem ser transformados e usados de novo. Papel, plástico, vidro e metal são alguns exemplos. Para reciclar melhor, descarte embalagens vazias e limpas.';
+      $('#learn-question-title').textContent = title;
+      $('#learn-reference-question').textContent = 'Materiais recicláveis podem virar novos produtos. Conheça papel, plástico, vidro e metal!';
+      $('#learn-reference-question').classList.add('visible');
+      $('#learn-feedback').textContent = message; $('#learn-dialog').textContent = message;
+      $('#learn-reference-feedback').textContent = 'Leia a explicação e toque em Próximo para conhecer as lixeiras.';
+      $('#learn-reference-feedback').classList.add('visible');
+      $('#btn-learn-next').disabled = false;
+      return;
+    }
+    if (lessonIndex === 1) {
+      const message = 'Cada cor recebe um tipo de material. Toque nas quatro lixeiras para descobrir o que colocar em cada uma.';
+      $('#learn-question-title').textContent = 'Para que serve cada lixeira?';
+      $('#learn-reference-question').textContent = learnedBins.size === 4 ? 'Você conheceu as quatro lixeiras! Toque em Próximo para praticar.' : 'Toque nas quatro lixeiras para conhecer cada uma.';
+      $('#learn-reference-question').classList.add('visible');
+      $('#learn-feedback').textContent = message; $('#learn-dialog').textContent = message;
+      $$('.learn-bin-hit').forEach(b => { if (learnedBins.has(b.dataset.bin)) b.classList.add('answer-correct'); });
+      $('#btn-learn-next').disabled = learnedBins.size < 4 && !lessonCorrect;
+      $('#learn-reference-feedback').textContent = message;
+      $('#learn-reference-feedback').classList.add('visible');
+      return;
+    }
+    if (lessonIndex >= lessonStepCount) {
       $('#learn-question-title').textContent = 'Muito bem, pequeno guardião!';
-      $('#learn-reference-question').textContent = 'Muito bem, guardião! Você já conhece as quatro lixeiras.';
+      $('#learn-reference-question').textContent = 'Você aprendeu sobre os materiais e as quatro lixeiras. Agora vamos praticar no jogo!';
       $('#learn-reference-question').classList.add('visible');
       $('#learn-feedback').textContent = 'Você aprendeu a separar papel, plástico, vidro e metal.';
       $('#learn-dialog').textContent = $('#learn-feedback').textContent;
@@ -62,8 +95,8 @@
       $('#btn-start-learning').disabled = false;
       return;
     }
-    lessonCorrect = lessonIndex < lessonFurthest;
     $('#learn-question-title').textContent = q.prompt;
+    $('#learn-dialog').textContent = q.prompt;
     $('#learn-reference-question').textContent = q.prompt;
     $('#learn-reference-question').classList.toggle('visible', lessonIndex > 0);
     $('#learn-feedback').textContent = '';
@@ -71,7 +104,20 @@
   }
 
   $$('.learn-bin-hit').forEach(button => button.addEventListener('click', () => {
-    const q = lessonQuestions[lessonIndex]; if (!q || lessonCorrect) return;
+    if (lessonIndex === 1) {
+      const lesson = binLessons[button.dataset.bin]; if (!lesson) return;
+      learnedBins.add(button.dataset.bin);
+      const message = lesson.name + '. ' + lesson.text;
+      $('#learn-question-title').textContent = lesson.name;
+      $('#learn-feedback').textContent = message; $('#learn-dialog').textContent = message;
+      $('#learn-reference-feedback').textContent = message; $('#learn-reference-feedback').classList.add('visible');
+      $('#learn-reference-question').textContent = learnedBins.size === 4 ? 'Ótimo! Você conheceu as quatro lixeiras. Toque em Próximo para praticar.' : 'Você conheceu ' + learnedBins.size + ' de 4 lixeiras. Toque nas outras para aprender também.';
+      $('#learn-reference-question').classList.add('visible');
+      $$('.learn-bin-hit').forEach(b => { b.classList.remove('answer-correct','answer-wrong'); if (learnedBins.has(b.dataset.bin)) b.classList.add('answer-correct'); });
+      if (learnedBins.size === 4) { lessonFurthest = Math.max(lessonFurthest, 2); Storage.progress.learningStep = lessonFurthest; Storage.save(); $('#btn-learn-next').disabled = false; }
+      return;
+    }
+    const q = lessonIndex >= 2 && lessonIndex < lessonStepCount ? lessonQuestions[lessonIndex - 2] : null; if (!q || lessonCorrect) return;
     const right = button.dataset.bin === q.bin;
     const message = right ? q.explain : 'Quase lá! ' + q.label + ' vai na lixeira ' + ({paper:'azul',plastic:'vermelha',glass:'verde',metal:'amarela'}[q.bin]) + '. Tente mais uma vez!';
     $('#learn-feedback').textContent = message; $('#learn-reference-feedback').textContent = message;
@@ -84,7 +130,7 @@
     }
   }));
   $('#btn-learn-prev').addEventListener('click', () => { if (lessonIndex > 0) { lessonIndex--; showLessonQuestion(); } else show('menu'); });
-  $('#btn-learn-next').addEventListener('click', () => { if (lessonCorrect && lessonIndex < lessonQuestions.length) { lessonIndex++; showLessonQuestion(); } });
+  $('#btn-learn-next').addEventListener('click', () => { if (!$('#btn-learn-next').disabled && lessonIndex < lessonStepCount) { lessonIndex++; lessonCorrect = lessonIndex < lessonFurthest; showLessonQuestion(); } });
 
   /* ---------- navegação ---------- */
   function show(name) {
@@ -353,7 +399,7 @@
   });
   $('#btn-difficulty-start').addEventListener('click', () => { AudioFX.click(); gameMode = 'challenge'; renderLevels(); show('levels'); });
   $('#btn-challenge-cancel').addEventListener('click', () => { $('#challenge-dialog').classList.remove('active'); $('#btn-play').focus(); });
-  $('#btn-learn').addEventListener('click', () => { AudioFX.click(); lessonIndex = Math.min(lessonQuestions.length, Storage.progress.learningStep || 0); lessonFurthest = lessonIndex; show('learn'); showLessonQuestion(); });
+  $('#btn-learn').addEventListener('click', () => { AudioFX.click(); lessonIndex = Math.min(lessonStepCount, Storage.progress.learningStep || 0); lessonFurthest = lessonIndex; show('learn'); showLessonQuestion(); });
   $('#btn-start-learning').addEventListener('click', () => { if (!$('#btn-start-learning').disabled) startGame(0, 'learn'); });
   $('#btn-game-voice').addEventListener('click', function () {
     Storage.settings.voice = !Storage.settings.voice; Storage.save();
