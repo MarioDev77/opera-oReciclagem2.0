@@ -560,7 +560,7 @@ class Game {
   _float(x, y, text, color) { this.floats.push({ x, y, text, color, life: 1.1 }); }
   _msg(text, color, dur) { this.msg = { text, color }; this.msgT = dur || 1.4; }
 
-  /* piso neon (pré-renderizado uma vez) */
+  /* Piso translúcido com textura natural, integrado ao cenário ilustrado. */
   _getFloor(id) {
     Game._floors = Game._floors || {};
     const th = Game.THEMES[id] || Game.THEMES[1];
@@ -568,33 +568,49 @@ class Game {
     if (Game._floors[key]) return Game._floors[key];
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
+    const color = (hex, alpha) => {
+      const value = parseInt(hex.slice(1), 16);
+      return 'rgba(' + ((value >> 16) & 255) + ',' + ((value >> 8) & 255) + ',' + (value & 255) + ',' + alpha + ')';
+    };
     const vg = c.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.45, H * 0.95);
-    vg.addColorStop(0, 'rgba(0,20,10,0)'); vg.addColorStop(1, 'rgba(0,10,10,' + (th.vig == null ? 0.38 : th.vig) + ')');
+    vg.addColorStop(0, 'rgba(0,20,10,0)'); vg.addColorStop(1, 'rgba(0,10,10,' + (th.vig == null ? 0.2 : th.vig) + ')');
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
     const top = 636;
-    const sh = c.createLinearGradient(0, top - 50, 0, top);
-    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, th.shadow || 'rgba(0,30,10,.45)');
-    c.fillStyle = sh; c.fillRect(0, top - 50, W, 50);
+    const sh = c.createLinearGradient(0, top - 42, 0, top + 15);
+    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, th.shadow || 'rgba(0,30,10,.25)');
+    c.fillStyle = sh; c.fillRect(0, top - 42, W, 57);
     const fg = c.createLinearGradient(0, top, 0, H);
-    fg.addColorStop(0, th.c0); fg.addColorStop(0.12, th.c1); fg.addColorStop(1, th.c2);
+    fg.addColorStop(0, color(th.c0, 0.12)); fg.addColorStop(0.2, color(th.c1, 0.2)); fg.addColorStop(1, color(th.c2, 0.34));
     c.fillStyle = fg; c.fillRect(0, top, W, H - top);
     c.save(); c.beginPath(); c.rect(0, top, W, H - top); c.clip();
-    c.strokeStyle = th.line; c.lineWidth = 2;
-    for (let i = -10; i <= 10; i++) {
-      c.beginPath(); c.moveTo(W / 2 + i * 70, top); c.lineTo(W / 2 + i * 190, H); c.stroke();
-    }
-    for (let k = 1; k <= 3; k++) {
-      const y = top + Math.pow(k / 3.2, 1.6) * (H - top);
-      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    if (id === 1 || id === 7) {
+      c.lineCap = 'round';
+      for (let i = 0; i < 84; i++) {
+        const x = this._h(i + id * 100) * W, y = top + 8 + this._h(i + id * 200) * (H - top - 8);
+        const len = 3 + this._h(i + 300) * 7;
+        c.strokeStyle = i % 3 ? 'rgba(163,205,105,.22)' : 'rgba(50,111,59,.25)'; c.lineWidth = 1 + this._h(i + 400) * 1.2;
+        c.beginPath(); c.moveTo(x, y + len / 2); c.quadraticCurveTo(x + 1, y, x + (this._h(i + 500) - .5) * 5, y - len / 2); c.stroke();
+      }
+    } else if (id === 3 || id === 9) {
+      /* Calçamento suave, sem malha em perspectiva ou linhas luminosas. */
+      for (let row = 0; row < 4; row++) {
+        const y = top + 12 + row * 22, step = 76;
+        for (let x = -step; x < W + step; x += step) {
+          const offset = row % 2 ? step / 2 : 0, shade = this._h(row * 31 + x + id) > .5;
+          c.fillStyle = shade ? 'rgba(229,232,207,.09)' : 'rgba(20,34,24,.10)';
+          c.beginPath(); c.roundRect(x + offset + 3, y, step - 7, 17, 6); c.fill();
+        }
+      }
+    } else {
+      /* Pequenos grãos de areia, neve ou folhas, conforme o bioma do fundo. */
+      for (let i = 0; i < 110; i++) {
+        const x = this._h(i + id * 77) * W, y = top + 4 + this._h(i + id * 131) * (H - top - 4);
+        c.fillStyle = id === 4 ? 'rgba(255,255,255,.32)' : id === 5 || id === 6 ? 'rgba(255,230,170,.19)' : 'rgba(186,224,177,.18)';
+        c.beginPath(); c.ellipse(x, y, 1 + this._h(i + 6) * 2.5, .7 + this._h(i + 17), this._h(i + 90), 0, 6.29); c.fill();
+      }
     }
     c.restore();
     if (th.decor) th.decor(c, top);
-    c.save();
-    c.shadowColor = th.glow; c.shadowBlur = 18;
-    c.fillStyle = th.edge; c.fillRect(0, top - 2, W, 4);
-    c.shadowBlur = 0;
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, top - 1, W, 1);
-    c.restore();
     Game._floors[key] = cv;
     return cv;
   }
@@ -775,35 +791,17 @@ class Game {
     c.restore();
   }
 
-  /* 7 · METRÓPOLE: energia verde correndo pela plataforma (mais forte com a sequência) */
+  /* 7 · METRÓPOLE: reflexos suaves de vaga-lumes nas áreas verdes. */
   _fx7(c, t, top) {
     const boost = 1 + Math.min(this.chainN || 0, 3) * 0.6;
-    c.save(); c.lineCap = 'round';
-    /* anel de energia que expande a partir do centro */
-    for (let k = 0; k < 2; k++) {
-      const ph = (t * 0.35 * boost + k * 0.5) % 1;
-      c.globalAlpha = (1 - ph) * 0.7; c.strokeStyle = '#9dff6a'; c.lineWidth = 3 * (1 - ph) + 1;
-      c.shadowColor = '#7dff4a'; c.shadowBlur = 14;
-      c.beginPath(); c.ellipse(W / 2, top + 118, 120 + ph * 560, 22 + ph * 90, 0, 0, 6.29); c.stroke();
-    }
-    c.globalAlpha = 1;
-    /* pulsos descendo pelas linhas da plataforma */
-    for (let i = -9; i <= 9; i += 2) {
-      const p = (t * 0.28 * boost + this._h(i + 30)) % 1;
-      const pt = q => [W / 2 + i * (70 + 120 * q), top + (H - top) * q];
-      const a = pt(Math.max(0, p - 0.16)), e = pt(p);
-      const g = c.createLinearGradient(a[0], a[1], e[0], e[1]);
-      g.addColorStop(0, 'rgba(125,255,74,0)'); g.addColorStop(1, 'rgba(210,255,150,.95)');
-      c.strokeStyle = g; c.lineWidth = 3; c.shadowColor = '#7dff4a'; c.shadowBlur = 10;
-      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke();
-    }
-    /* vaga-lumes de energia subindo */
-    c.shadowBlur = 10;
-    for (let i = 0; i < 20; i++) {
-      const ph = (t * (0.10 + this._h(i) * 0.08) + this._h(i + 3)) % 1;
-      const x = this._h(i + 8) * W + Math.sin(t * 1.4 + i) * 14, y = H - ph * (H - top + 90);
-      c.globalAlpha = Math.sin(ph * Math.PI) * 0.9; c.fillStyle = '#d9ff8a'; c.shadowColor = '#b6ff5a';
-      c.beginPath(); c.arc(x, y, 1.8 + this._h(i + 5) * 1.8, 0, 6.29); c.fill();
+    c.save(); c.shadowColor = '#d8ff9a'; c.shadowBlur = 9;
+    for (let i = 0; i < 9; i++) {
+      const ph = (t * (0.08 + this._h(i + 7) * 0.05) * boost + this._h(i + 3)) % 1;
+      const x = this._h(i + 8) * W + Math.sin(t * 0.6 + i) * 10;
+      const y = top + 18 + this._h(i + 12) * (H - top - 24) - ph * 16;
+      c.globalAlpha = (0.18 + Math.sin(ph * Math.PI) * 0.28) * Math.min(1, 0.65 + (this.chainN || 0) * 0.08);
+      c.fillStyle = i % 3 === 0 ? '#fff3a6' : '#d9ffad';
+      c.beginPath(); c.arc(x, y, 1.5 + this._h(i + 5), 0, 6.29); c.fill();
     }
     c.restore();
   }
@@ -1305,12 +1303,12 @@ class Game {
 
 /* ===== Temas de piso por fase (cores + decoração estática) ===== */
 Game.THEMES = {
-  1: { c0:'#16553a', c1:'#0d3b27', c2:'#04180e', line:'rgba(120,255,110,.16)', edge:'#b6ff7a', glow:'#7dff4a' },
+  1: { c0:'#16553a', c1:'#0d3b27', c2:'#04180e', line:'rgba(120,255,110,.16)', edge:'#b6ff7a', glow:'#7dff4a', shadow:'rgba(0,30,10,.2)' },
   3: { c0:'#4a4f58', c1:'#363a42', c2:'#17191e', line:'rgba(255,255,255,.10)', edge:'#ffd54f', glow:'#ffb300', shadow:'rgba(10,10,20,.5)',
        decor(c, top) {                              /* faixa tracejada de rua + faixa de pedestre */
-         c.fillStyle = 'rgba(255,255,255,.55)';
+         c.fillStyle = 'rgba(255,255,255,.16)';
          for (let x = 10; x < W; x += 110) c.fillRect(x, 700, 60, 5);
-         c.fillStyle = 'rgba(255,255,255,.13)';
+         c.fillStyle = 'rgba(255,255,255,.08)';
          for (let x = 330; x < 950; x += 46) c.fillRect(x, top + 6, 26, 24);
          c.fillStyle = 'rgba(0,0,0,.35)';
          [[120, 676], [1150, 684]].forEach(m => { c.beginPath(); c.ellipse(m[0], m[1], 26, 8, 0, 0, 6.29); c.fill(); });
@@ -1364,22 +1362,14 @@ Game.THEMES = {
          c.strokeStyle = '#a8883f'; c.lineWidth = 2; c.lineCap = 'round';
          [180, 450, 720, 1000, 1160].forEach((x, i) => { for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(x, 690 + i % 2 * 8); c.lineTo(x + k * 6, 674 + i % 2 * 8 - Math.abs(k) * 2); c.stroke(); } });
        } },
-  7: { c0:'#13553f', c1:'#0b3a2c', c2:'#03130e', line:'rgba(125,255,110,.20)', edge:'#7dff4a', glow:'#7dff4a', shadow:'rgba(0,25,15,.5)',
-       decor(c, top) {                              /* plataforma tech: anéis neon como na arte da fase */
-         c.save(); c.beginPath(); c.rect(0, top, W, H - top); c.clip();
-         c.lineCap = 'round'; c.shadowColor = '#7dff4a'; c.shadowBlur = 14;
-         [[600, 118, 'rgba(125,255,74,.55)', 4], [455, 82, 'rgba(125,255,74,.32)', 3]].forEach(r => {
-           c.strokeStyle = r[2]; c.lineWidth = r[3];
-           c.beginPath(); c.ellipse(W / 2, top + 118, r[0], r[1], 0, 0, 6.29); c.stroke();
-         });
-         c.shadowBlur = 0; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 6;
-         c.beginPath(); c.ellipse(W / 2, top + 118, 520, 100, 0, 0, 6.29); c.stroke();
-         /* marcas de circuito */
-         c.strokeStyle = 'rgba(160,255,140,.35)'; c.lineWidth = 2;
-         for (let i = 0; i < 24; i++) {
-           const x = 30 + i * 52, y = top + 14 + (i * 29) % 60;
-           c.beginPath(); c.moveTo(x, y); c.lineTo(x + 18, y); c.lineTo(x + 26, y + 8); c.stroke();
-           c.fillStyle = 'rgba(160,255,140,.5)'; c.beginPath(); c.arc(x + 26, y + 8, 2, 0, 6.29); c.fill();
+  7: { c0:'#275f48', c1:'#164633', c2:'#09271c', line:'rgba(125,255,110,.08)', edge:'#7dff4a', glow:'#7dff4a', shadow:'rgba(0,25,15,.24)',
+       decor(c, top) {                              /* folhas e flores no canteiro da metrópole */
+         c.save(); c.globalAlpha = 0.45;
+         for (let i = 0; i < 9; i++) {
+           const x = (i * 149 + 62) % W, y = top + 20 + (i % 3) * 20;
+           c.fillStyle = i % 2 ? '#9bd968' : '#66b954';
+           c.beginPath(); c.ellipse(x, y, 5 + (i % 3), 2.5, (i % 2 ? -1 : 1) * 0.45, 0, 6.29); c.fill();
+           if (i % 3 === 0) { c.fillStyle = '#ffe183'; c.beginPath(); c.arc(x + 4, y - 3, 2.4, 0, 6.29); c.fill(); }
          }
          c.restore();
        } },
