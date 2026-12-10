@@ -434,3 +434,20 @@ body.simple-instructions .howto-body p:nth-child(n+4){display:none;}
 @media(max-width:760px){.learn-reference-question{font-size:clamp(13px,3vw,20px);padding:4px 8px;border-width:2px;border-radius:16px}.learn-reference-feedback{font-size:clamp(12px,3vw,19px);padding:6px 10px;border-width:2px;border-radius:18px}.learn-reference-hit{min-height:36px}}
 @media(max-aspect-ratio:1/1){.learn-reference-art,.learn-reference-hotspots{width:100vw;height:100vh}}
 @media(prefers-reduced-motion:reduce){.learn-reference-hit{transition:none}}
+
+/* As telas de apoio compartilham o cenário natural e os painéis luminosos
+   do menu e do aprendizado, mantendo as imagens próprias de cada fase. */
+#screen-levels,#screen-howto,#screen-results,#screen-achv{
+  --scene-image:url('../assets/backgrounds/bg1.jpg');
+  background-image:linear-gradient(180deg,rgba(5,30,20,.3),rgba(5,28,18,.66)),var(--scene-image);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+#screen-levels .panel,#screen-howto .panel,#screen-results .panel,#screen-achv .panel{
+  background:linear-gradient(155deg,rgba(13,53,33,.94),rgba(8,31,21,.96));
+  border:2px solid rgba(171,226,116,.58);
+  box-shadow:0 16px 48px rgba(4,22,13,.5),inset 0 1px 0 rgba(255,255,255,.14);
+  backdrop-filter:blur(4px);
+}
+#screen-levels .panel-title,#screen-howto .panel-title,#screen-results .panel-title,#screen-achv .panel-title{
+  color:#ffe36e;text-shadow:0 2px 0 #385024,0 0 16px rgba(146,224,92,.32);
+}

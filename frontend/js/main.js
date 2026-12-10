@@ -77,7 +77,6 @@
     $('#learn-feedback').textContent = message; $('#learn-reference-feedback').textContent = message;
     $('#learn-reference-feedback').classList.add('visible'); $('#learn-dialog').textContent = message;
     $$('.learn-bin-hit').forEach(b => { b.classList.remove('answer-correct','answer-wrong'); if (right && b.dataset.bin === q.bin) b.classList.add('answer-correct'); else if (b === button) b.classList.add('answer-wrong'); });
-    speakLesson(message);
     if (right) {
       lessonCorrect = true; lessonFurthest = Math.max(lessonFurthest, lessonIndex + 1);
       Storage.progress.learningStep = lessonFurthest; Storage.save();
@@ -93,7 +92,12 @@
     $('#challenge-dialog').classList.remove('active');
     $('#overlay-accessibility').classList.remove('active');
     $$('.screen').forEach(s => s.classList.remove('active'));
-    $('#screen-' + name).classList.add('active');
+    const screen = $('#screen-' + name);
+    if (name === 'results' && lastResult) {
+      const level = LEVELS[lastResult.levelIndex];
+      screen.style.setProperty('--scene-image', 'url("assets/backgrounds/bg' + level.bg + '.jpg")');
+    }
+    screen.classList.add('active');
     currentScreen = name;
     if (name !== 'game') $('#overlay-pause').classList.remove('active');
     applyLayout();

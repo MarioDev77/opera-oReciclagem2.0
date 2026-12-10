@@ -79,7 +79,7 @@ class Game {
     this.floats = [];
     this.binFx = {};
     this._lastWasWrong = false;
-    this.msg = null; this.msgT = 0; this.learnCooldown = 0; this.lastLessonText = ''; this.taughtMaterials = {};
+    this.msg = null; this.msgT = 0; this.lastLessonText = ''; this.taughtMaterials = {};
     /* controle único: jogador no chão (arrasta com o ponteiro ou usa o teclado) */
     this.controlX = W / 2;
     this.player = { animT: 0, pose: 'idle', hurtT: 0, face: 1, speed: 560 };
@@ -220,7 +220,6 @@ class Game {
     if (this.effects.magnet > 0) this.effects.magnet -= dt;
     if (this.effects.eco > 0) this.effects.eco -= dt;
     if (this.msgT > 0) this.msgT -= dt;
-    if (this.learnCooldown > 0) this.learnCooldown -= dt;
     if (this.player.hurtT > 0) this.player.hurtT -= dt;
 
     /* controle horizontal (setas / A-D / botões) */
@@ -499,11 +498,8 @@ class Game {
 
   _teach(text) {
     this.learn = { text }; this.learnT = 4.2; this.lastLessonText = text;
-    if (this.learnCooldown <= 0 && Storage.settings.voice) {
-      AudioFX.speak(text, Storage.settings.volume, Storage.settings.voiceRate); this.learnCooldown = 3.5;
-    }
   }
-  repeatLesson() { if (this.lastLessonText) { this.learnCooldown = 0; this._teach(this.lastLessonText); } }
+  repeatLesson() { if (this.lastLessonText && Storage.settings.voice) AudioFX.speak(this.lastLessonText, Storage.settings.volume, Storage.settings.voiceRate); }
 
   _penalty(text, learn) {
     if (learn) this._teach(learn);
@@ -537,7 +533,7 @@ class Game {
   _finish(win, reason, bonus) {
     if (this.state !== 'play') return;
     this.state = 'over';
-    if (win) { this.learnCooldown = 0; this._teach('Parabéns! Você ajudou a cuidar do planeta!'); }
+    if (win) { this._teach('Parabéns! Você ajudou a cuidar do planeta!'); }
     this.player.pose = win ? 'victory' : 'hurt';
     if (win) AudioFX.win(); else AudioFX.lose();
     const s2 = this.level.goal * 140, s3 = this.level.goal * 200;
@@ -605,11 +601,12 @@ class Game {
 
   /* piso de cada fase: base em cache + animação própria */
   _drawFloor(c) {
-    if (this._has('river')) { this._drawRiverFloor(c); return; }
+    if (this._has('river')) { this._drawRiverFloor(c); this._drawRecovery(c); return; }
     const id = this.level.id;
     c.drawImage(this._getFloor(id), 0, 0);
     const fx = this['_fx' + id];
     if (fx) fx.call(this, c, this.mt, 636);
+    this._drawRecovery(c);
     if (this._has('smog') && this.smog > 0) {            /* POLUIÇÃO: chão escurece e cai cinza */
       c.save();
       c.fillStyle = 'rgba(78,70,24,' + (this.smog * 0.55) + ')'; c.fillRect(0, 636, W, H - 636);
@@ -618,6 +615,50 @@ class Game {
       for (let i = 0; i < n; i++) {
         const x = (this._h(i + 91) * W + Math.sin(this.mt + i) * 18 + W) % W, y = (this.mt * (36 + (i % 5) * 12) + this._h(i + 5) * H) % H;
         c.beginPath(); c.arc(x, y, 1.5 + this._h(i + 17) * 2, 0, 6.29); c.fill();
+      }
+      c.restore();
+    }
+  }
+
+  /* Cada fase começa com alguns resíduos no cenário; a coleta abre espaço
+     para brotos e flores aparecerem aos poucos no mesmo ambiente natural. */
+  _drawRecovery(c) {
+    const progress = Math.min(1, this.hits / Math.max(1, this.level.goal));
+    const litter = 1 - progress;
+    if (litter > 0.015) {
+      c.save();
+      c.globalAlpha = 0.48 * litter;
+      c.fillStyle = 'rgba(44,38,24,.35)';
+      const debris = [
+        ['mat_plastic_pack', 82, 659, -0.18, 25],
+        ['mat_paper', 360, 675, 0.12, 24],
+        ['mat_cardboard', 641, 654, -0.08, 28],
+        ['mat_metal_can', 914, 676, 0.17, 23],
+        ['mat_plastic_pack', 1195, 656, -0.1, 22],
+      ];
+      debris.forEach(([name, x, y, angle, size]) => {
+        c.save(); c.translate(x / 1280 * W, y); c.rotate(angle);
+        c.beginPath(); c.ellipse(0, size * 0.28, size * 0.58, size * 0.2, 0, 0, 6.29); c.fill();
+        const img = Sprites.get(name);
+        if (img && img.complete && img.naturalWidth) c.drawImage(img, -size / 2, -size / 2, size, size);
+        c.restore();
+      });
+      c.restore();
+    }
+    if (progress > 0.08) {
+      c.save();
+      c.globalAlpha = Math.min(0.78, (progress - 0.08) * 0.82);
+      for (let i = 0; i < 7; i++) {
+        const x = ((i + 1) * W) / 8, y = 658 + (i % 2) * 14;
+        c.strokeStyle = i % 2 ? '#56b957' : '#82d65c'; c.fillStyle = i % 2 ? '#8ed45e' : '#c7e96d';
+        c.lineWidth = 2.5; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x, y + 7); c.quadraticCurveTo(x - 2, y, x - 6, y - 4); c.stroke();
+        c.beginPath(); c.ellipse(x - 6, y - 4, 4, 2.3, -0.5, 0, 6.29); c.fill();
+        c.beginPath(); c.moveTo(x, y + 7); c.quadraticCurveTo(x + 2, y + 1, x + 6, y - 3); c.stroke();
+        c.beginPath(); c.ellipse(x + 6, y - 3, 4, 2.3, 0.5, 0, 6.29); c.fill();
+        if (progress > 0.55 && i % 2 === 0) {
+          c.fillStyle = '#ffe16d'; c.beginPath(); c.arc(x + 1, y - 7, 2.5, 0, 6.29); c.fill();
+        }
       }
       c.restore();
     }
