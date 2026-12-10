@@ -60,23 +60,26 @@ class Game {
   }
 
   /* ---------- ciclo de vida ---------- */
-  start(levelIndex, difficulty) {
+  start(levelIndex, difficulty, mode) {
     this.stop();
     this._bindKeys();
     this.level = LEVELS[levelIndex];
     this.diff = DIFFICULTY[difficulty];
+    this.mode = mode || 'challenge';
+    this.learnMode = this.mode === 'learn';
     this.levelIndex = levelIndex;
     this.score = 0;
     this.combo = 0; this.maxCombo = 0;
     this.hits = 0; this.errors = 0;
     this.timeLeft = this.level.time;
+    this.elapsedTime = 0;
     this.spawnT = 0.6;
     this.items = [];
     this.particles = [];
     this.floats = [];
     this.binFx = {};
     this._lastWasWrong = false;
-    this.msg = null; this.msgT = 0;
+    this.msg = null; this.msgT = 0; this.learnCooldown = 0; this.lastLessonText = ''; this.taughtMaterials = {};
     /* controle único: jogador no chão (arrasta com o ponteiro ou usa o teclado) */
     this.controlX = W / 2;
     this.player = { animT: 0, pose: 'idle', hurtT: 0, face: 1, speed: 560 };
@@ -206,14 +209,18 @@ class Game {
   /* ---------- atualização ---------- */
   _update(dt) {
     const L = this.level;
+    this.elapsedTime += dt;
 
-    this.timeLeft -= dt;
-    if (this.timeLeft <= 0) { this.timeLeft = 0; return this._finish(false, 'TEMPO ESGOTADO!'); }
+    if (!this.learnMode) {
+      this.timeLeft -= dt;
+      if (this.timeLeft <= 0) { this.timeLeft = 0; return this._finish(false, 'TEMPO ESGOTADO!'); }
+    }
 
     this._updateMech(dt);
     if (this.effects.magnet > 0) this.effects.magnet -= dt;
     if (this.effects.eco > 0) this.effects.eco -= dt;
     if (this.msgT > 0) this.msgT -= dt;
+    if (this.learnCooldown > 0) this.learnCooldown -= dt;
     if (this.player.hurtT > 0) this.player.hurtT -= dt;
 
     /* controle horizontal (setas / A-D / botões) */
@@ -241,7 +248,7 @@ class Game {
       } else {
         this._spawn();
         const [a, b] = L.spawn;
-        this.spawnT = (a + Math.random() * (b - a)) * this.diff.spawn * this._ramp().spawn;
+        this.spawnT = (a + Math.random() * (b - a)) * this.diff.spawn * this._ramp().spawn * (this.learnMode ? 1.65 : 1);
       }
     }
 
@@ -303,10 +310,10 @@ class Game {
     const roll = Math.random();
     const x = forceX != null ? forceX : this.offX + 90 + Math.random() * (BASE_W - 180);
     const [s0, s1] = L.speed;
-    const vy = (s0 + Math.random() * (s1 - s0)) * this.diff.speed * this._ramp().speed;
-    const base = { x, y: -50, vy, rot: Math.random() * 6.28, rotV: (Math.random() - 0.5) * 4, state: 'fall', depT: 0 };
+    const vy = (s0 + Math.random() * (s1 - s0)) * this.diff.speed * this._ramp().speed * (this.learnMode ? 0.68 : 1);
+    const base = { x, y: -50, vy, rot: Math.random() * 6.28, rotV: (Math.random() - 0.5) * 1.6, state: 'fall', depT: 0 };
     if (forceType) { this.items.push({ ...base, kind: 'mat', type: forceType }); return; }
-    if (roll < L.hazard) this.items.push({ ...base, kind: 'item', type: 'item_hazard' });
+    if (!this.learnMode && roll < L.hazard) this.items.push({ ...base, kind: 'item', type: 'item_hazard' });
     else if (roll < L.hazard + L.special) {
       const type = SPECIALS[Math.floor(Math.random() * SPECIALS.length)];
       this.items.push({ ...base, kind: 'item', type });
@@ -452,6 +459,14 @@ class Game {
       if (this.effects.eco > 0) pts *= 2;
       this.score += pts;
       this.hits++;
+      if (this.learnMode) {
+        const lesson = { paper:'Papel vai na lixeira azul!', plastic:'Isso! Plástico vai na vermelha!', glass:'Muito bem! Vidro vai na verde!', metal:'Acertou! Metal vai na amarela!' };
+        this._teach(lesson[correctBin] + ' ' + MATERIALS[it.type].label + '.');
+      } else if (!this.taughtMaterials[correctBin]) {
+        const lesson = { paper:'Papel vai na lixeira azul!', plastic:'Plástico vai na vermelha!', glass:'Vidro vai na verde!', metal:'Metal vai na amarela!' };
+        this._teach(lesson[correctBin]); this.taughtMaterials[correctBin] = true;
+      }
+      if (this.combo >= 4 && this.combo % 4 === 0) this._teach('Incrível! Você está ficando craque!');
       AudioFX.correct();
       this.binFx[it.binTarget] = 0.5;
       const bx = this._binX(it.binTarget);
@@ -482,10 +497,19 @@ class Game {
 
   _onMiss(text, learn) { this._penalty(text, learn); }
 
-  _teach(text) { this.learn = { text }; this.learnT = 4.2; }
+  _teach(text) {
+    this.learn = { text }; this.learnT = 4.2; this.lastLessonText = text;
+    if (this.learnCooldown <= 0 && Storage.settings.voice && 'speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'pt-BR';
+      const voices = speechSynthesis.getVoices(); utterance.voice = voices.find(v => /^pt-BR$/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang)) || null;
+      speechSynthesis.speak(utterance); this.learnCooldown = 3.5;
+    }
+  }
+  repeatLesson() { if (this.lastLessonText) { this.learnCooldown = 0; this._teach(this.lastLessonText); } }
 
   _penalty(text, learn) {
     if (learn) this._teach(learn);
+    if (this.learnMode) { this._msg('Vamos aprender juntos!', '#baff91', 1.8); AudioFX.click(); return; }
     if (this.effects.shield) {
       this.effects.shield = false;
       this._msg('ESCUDO PROTEGEU!', '#9ecbff');
@@ -515,6 +539,7 @@ class Game {
   _finish(win, reason, bonus) {
     if (this.state !== 'play') return;
     this.state = 'over';
+    if (win) { this.learnCooldown = 0; this._teach('Parabéns! Você ajudou a cuidar do planeta!'); }
     this.player.pose = win ? 'victory' : 'hurt';
     if (win) AudioFX.win(); else AudioFX.lose();
     const s2 = this.level.goal * 140, s3 = this.level.goal * 200;
@@ -524,7 +549,7 @@ class Game {
     const result = {
       win, reason, stars, bonus: bonus || 0,
       score: this.score, hits: this.hits, errors: this.errors,
-      maxCombo: this.maxCombo, timeUsed: this.level.time - Math.max(this.timeLeft, 0),
+      maxCombo: this.maxCombo, timeUsed: this.elapsedTime,
       levelIndex: this.levelIndex, levelId: this.level.id,
       goal: this.level.goal, timeLeft: Math.max(this.timeLeft, 0), chains: this.stats.chains, smog: this.smog,
     };
@@ -816,7 +841,7 @@ class Game {
       const bx = this.binCur[bin];
       let scale = 1;
       if (fx) scale = 1 + Math.sin(fx * 20) * 0.06;
-      const bw = 152 * scale, bh = 170 * scale;
+      const bw = 200 * scale, bh = 220 * scale;
       const bv = this.binV[bin] || 0;
       if (this._has('ice')) {                           /* GELO: marcas de derrapagem */
         const len = Math.min(110, Math.abs(bv) * 1.1), sg = -Math.sign(bv);
@@ -859,6 +884,12 @@ class Game {
         c.beginPath(); c.ellipse(bx, 612, 78, 88, 0, 0, 6.29); c.stroke();
         c.restore();
       }
+      const keyboardMoving = this.keys['ArrowLeft'] || this.keys['ArrowRight'] || this.keys['KeyA'] || this.keys['KeyD'] || this._touchMove;
+      if (keyboardMoving && this._nearestBin(this.controlX, 150) === bin) {
+        c.save(); c.globalAlpha = 0.75 + Math.sin(performance.now() / 130) * 0.2;
+        c.strokeStyle = '#eaff79'; c.lineWidth = 5; c.shadowColor = '#a7ff55'; c.shadowBlur = 14;
+        c.beginPath(); c.ellipse(bx, 615, 92, 96, 0, 0, 6.29); c.stroke(); c.restore();
+      }
     });
 
     /* destaque do resíduo que o teclado vai pegar */
@@ -874,7 +905,7 @@ class Game {
     }
 
     /* jogador */
-    this._drawClawAndPlayer(c);
+    /* Crisoman permanece nas telas de aprendizagem; a área das lixeiras fica livre durante a partida. */
 
     for (const q of this.particles) {
       c.globalAlpha = Math.max(q.life * 1.6, 0);
@@ -1102,7 +1133,7 @@ class Game {
       c.shadowColor = '#ffe066'; c.shadowBlur = 14;
       c.drawImage(img, -30 * pulse, -30 * pulse, 60 * pulse, 60 * pulse);
     } else {
-      c.drawImage(img, -32, -32, 64, 64);
+      c.drawImage(img, -37, -37, 74, 74);
     }
     if (it.frozen) {                                  /* GELO: bloco que precisa quebrar */
       c.rotate(-it.rot);
@@ -1146,7 +1177,7 @@ class Game {
   _drawHUD(c) {
     const L = this.level, k = this.hudK, sf = this.safe;
     const top = sf.t + 8, left = sf.l + 10, right = W - sf.r - 10;
-    const pauseW = 56 / this.cssScale;                 /* espaço do botão de pausa (DOM) */
+    const pauseW = 112 / this.cssScale;                /* espaço dos botões de voz e pausa (DOM) */
     const LW = 370, RW = 260;                          /* larguras (unidades do HUD) dos blocos laterais */
 
     /* ---- bloco esquerdo: pontos, tempo, vidas, combo ---- */
@@ -1156,7 +1187,7 @@ class Game {
     c.font = '800 20px Segoe UI, Arial';
     c.fillStyle = '#ffd54f'; c.fillText('PONTOS', 16, 30);
     c.fillStyle = '#eaffea'; c.fillText(String(this.score).padStart(5, '0'), 106, 30);
-    c.fillStyle = '#8fd3ff'; c.fillText('TEMPO ' + this._fmt(this.timeLeft), 220, 30);
+    c.fillStyle = '#8fd3ff'; c.fillText(this.learnMode ? 'APRENDER · SEM PRESSA' : 'TEMPO ' + this._fmt(this.timeLeft), 220, 30);
     for (let i = 0; i < this.diff.maxErrors; i++) {
       c.font = '20px Arial';
       c.fillStyle = i < this.diff.maxErrors - this.errors ? '#ff6b81' : '#3a3a3a';

@@ -32,7 +32,7 @@ const Storage = {
   _sanitize() {
     const d = this.data, int = (v, lo, hi, def) => { v = Math.floor(Number(v)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
     const st = (d.settings && typeof d.settings === 'object') ? d.settings : {};
-    d.settings = { sound: st.sound !== false, name: typeof st.name === 'string' && st.name ? this.cleanName(st.name) : '' };
+    d.settings = { sound: st.sound !== false, name: typeof st.name === 'string' && st.name ? this.cleanName(st.name) : '', voice: st.voice !== false, reducedMotion: st.reducedMotion === true };
     const pr = (d.progress && typeof d.progress === 'object') ? d.progress : {};
     const stars = {};
     if (pr.stars && typeof pr.stars === 'object') for (let i = 1; i <= 9; i++) { const v = int(pr.stars[i], 0, 3, 0); if (v) stars[i] = v; }

@@ -68,6 +68,7 @@ button{touch-action:manipulation;font-family:inherit;}
 .diff-label{color:#cfe8cf;text-shadow:0 0 8px rgba(120,255,120,.5);font-size:12px;letter-spacing:3px;}
 .diff-group{display:flex;gap:10px;}
 .menu-row{display:flex;gap:12px;align-items:center;}
+.learn-entry{font-size:17px;padding:11px 30px;background:linear-gradient(180deg,#ffe878,#dfa500);box-shadow:0 5px 0 #865d00,0 8px 18px rgba(0,0,0,.5);color:#17320c;}
 
 /* ---------- painéis ---------- */
 .panel{background:linear-gradient(180deg,#143a22,#0c2415);border:2px solid rgba(140,220,140,.3);
@@ -78,6 +79,31 @@ button{touch-action:manipulation;font-family:inherit;}
   text-shadow:0 3px 0 rgba(0,0,0,.5);}
 .panel-sub{color:#a8d8a8;font-size:14px;}
 #screen-levels,#screen-howto,#screen-results,#screen-achv{background:rgba(4,15,8,.92);}
+#screen-learn{background:linear-gradient(135deg,rgba(4,22,12,.94),rgba(10,52,27,.96));}
+.learn-panel{width:min(960px,96vw);gap:10px;padding:clamp(12px,2.5vh,24px);}
+.learn-welcome{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;border:2px solid #a8dc65;border-radius:18px;background:#fff5d9;color:#17320c;font-size:clamp(14px,2vh,19px);font-weight:700;}
+.learn-welcome img{height:clamp(64px,12vh,110px);object-fit:contain;}
+.learn-bins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;}
+.learn-bins div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:7px;border-radius:12px;background:#143e23;color:#f4fff0;font-size:clamp(10px,1.5vh,14px);}
+.learn-bins img{height:clamp(42px,8vh,70px);object-fit:contain;}
+.learn-bins small{font-size:clamp(9px,1.3vh,12px);color:#d8f3c9;}
+.learn-question{display:grid;grid-template-columns:auto 72px 1fr;align-items:center;gap:8px;width:100%;padding:10px 14px;border-radius:16px;background:#fff5d9;color:#17320c;}
+.learn-question h3{font-size:clamp(14px,2vh,19px);}
+.learn-question>img{width:64px;height:64px;object-fit:contain;}
+.learn-answers{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;}
+.learn-answer{min-width:112px;min-height:44px;padding:9px 12px;font-size:clamp(11px,1.6vh,14px);}
+.learn-answer:nth-child(1){background:#1268ce}.learn-answer:nth-child(2){background:#d93232}.learn-answer:nth-child(3){background:#17863b}.learn-answer:nth-child(4){background:#e6a900;color:#20300b;}
+.learn-answer.correct-answer{outline:4px solid #b5ff78;}
+#learn-feedback{grid-column:1/-1;min-height:1.2em;text-align:center;font-weight:800;color:#176c2a;font-size:clamp(12px,1.7vh,16px);}
+.learn-safety{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;width:100%;font-size:clamp(10px,1.4vh,13px);color:#f5ffe9;}
+.learn-safety p{display:flex;align-items:center;gap:7px;}
+.learn-safety img{width:36px;height:36px;object-fit:contain;}
+.learn-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.learn-actions .btn:disabled{opacity:.48;cursor:not-allowed;}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important;}
+@media(max-width:650px){.learn-panel{max-height:98vh;overflow:auto}.learn-welcome{padding:6px 9px}.learn-bins{gap:4px}.learn-question{grid-template-columns:1fr 56px}.learn-question h3,.learn-answers,#learn-feedback{grid-column:1/-1}.learn-answers{gap:5px}.learn-answer{min-width:calc(50% - 5px)}.learn-safety{grid-template-columns:1fr 1fr}.learn-safety img{width:28px;height:28px}}
+@media(max-height:560px){.learn-panel{gap:5px;padding:7px 12px;max-height:98vh}.learn-welcome{padding:4px 8px;font-size:14px}.learn-welcome img{height:48px}.learn-bins div{padding:3px;font-size:10px}.learn-bins img{height:34px}.learn-bins small{font-size:9px}.learn-question{padding:5px 8px}.learn-question>img{width:48px;height:48px}.learn-safety img{width:25px;height:25px}.learn-safety{gap:2px 8px}.learn-actions .btn{padding:7px 12px;font-size:12px}.learn-actions .btn-big{padding:9px 24px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important;}}
 
 /* ---------- fases ---------- */
 .levels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;}
@@ -110,6 +136,7 @@ button{touch-action:manipulation;font-family:inherit;}
   top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);
   width:var(--pause,48px);height:var(--pause,48px);padding:0;border-radius:14px;
   display:flex;align-items:center;justify-content:center;font-size:18px;letter-spacing:0;opacity:.92;}
+.btn-game-voice{position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + var(--pause,48px) + 16px);width:var(--pause,48px);height:var(--pause,48px);padding:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;letter-spacing:0;opacity:.92;}
 /* controles de toque: polegar esquerdo (◀ ▶) e direito (pegar/soltar), nas laterais, fora das lixeiras */
 #mobile-controls{position:absolute;inset:0;display:none;pointer-events:none;z-index:6;}
 body.touch #mobile-controls{display:block;}

@@ -33,6 +33,7 @@
         <h3>CRISOVERDE</h3>
       </div>
       <button id="btn-play" class="btn btn-big">&#9654; JOGAR</button>
+      <button id="btn-learn" class="btn btn-big learn-entry">&#9733; MODO APRENDER</button>
       <div class="diff-label">SELECIONE A DIFICULDADE</div>
       <div class="diff-group">
         <button class="btn btn-diff" data-diff="easy">FÁCIL</button>
@@ -45,6 +46,24 @@
         <button id="btn-fullscreen" class="btn btn-icon" title="Tela cheia">&#9974;</button>
         <button id="btn-sound" class="btn btn-icon" title="Som">&#128266;</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ CRISOMAN ENSINA ============ -->
+  <section id="screen-learn" class="screen">
+    <div class="panel wide learn-panel">
+      <h2 class="panel-title">CRISOMAN ENSINA</h2>
+      <div class="learn-welcome"><img src="assets/sprites/crisoman_idle.png" alt="Crisoman, guia da reciclagem"><p id="learn-dialog" aria-live="polite">Olá, pequeno guardião! Eu sou o Crisoman. Vamos aprender a separar os materiais e cuidar do nosso planeta?</p></div>
+      <div class="learn-bins" aria-label="Cores das lixeiras">
+        <div><img src="assets/sprites/bin_paper.png" alt=""><b>PAPEL · AZUL</b><small>Jornais, folhas e papelão</small></div>
+        <div><img src="assets/sprites/bin_plastic.png" alt=""><b>PLÁSTICO · VERMELHA</b><small>Garrafas PET e embalagens vazias</small></div>
+        <div><img src="assets/sprites/bin_glass.png" alt=""><b>VIDRO · VERDE</b><small>Garrafas e potes de vidro</small></div>
+        <div><img src="assets/sprites/bin_metal.png" alt=""><b>METAL · AMARELA</b><small>Latas de alumínio e aço</small></div>
+      </div>
+      <div class="learn-question"><h3 id="learn-question-title">Vamos praticar!</h3><img id="learn-question-image" src="assets/sprites/mat_paper.png" alt="Folha de papel"><div id="learn-answers" class="learn-answers"></div><p id="learn-feedback" aria-live="polite"></p></div>
+      <div class="learn-safety"><p><img src="assets/sprites/mat_broken_glass.png" alt=""> Cacos podem machucar. Afaste-se e avise um adulto.</p><p><img src="assets/sprites/item_hazard.png" alt=""> Pilhas e baterias vão a pontos de coleta especiais. Chame um adulto.</p><p><img src="assets/sprites/mat_organic.png" alt=""> Cascas e restos de comida podem virar adubo na compostagem.</p><p><img src="assets/sprites/mat_trash.png" alt=""> Rejeitos não são recicláveis: descarte conforme a orientação local.</p></div>
+      <div class="learn-actions"><button id="btn-repeat-lesson" class="btn btn-small">&#128266; OUVIR / REPETIR</button><button id="btn-voice-lesson" class="btn btn-small" aria-pressed="false">ÁUDIO: LIGADO</button><button id="btn-motion" class="btn btn-small" aria-pressed="false">REDUZIR ANIMAÇÕES: NÃO</button></div>
+      <div class="learn-actions"><button id="btn-start-learning" class="btn btn-big" disabled>&#9654; JOGAR PARA APRENDER</button><button class="btn btn-back" data-goto="menu">VOLTAR</button></div>
     </div>
   </section>
 
@@ -79,8 +98,9 @@
         <p>&#9658; <b>ARRASTE</b> com o mouse ou o dedo os resíduos que caem e <b>solte sobre a lixeira correta</b>.</p>
         <p>&#9658; No teclado, use <b>&#8592; &#8594;</b> (ou A / D) para mover a garra e <b>ESPAÇO</b> para pegar / soltar na lixeira.</p>
         <p>&#9658; Lixeira certa = <b class="ok">pontos + combo</b>. Lixeira errada = <b class="bad">penalidade</b>.</p>
-        <p>&#9658; Resíduo reciclável que cai no chão = erro. <b>Não toque</b> em orgânicos, lixo comum nem baterias!</p>
-        <p>&#9658; <b>Não toque</b> em orgânicos, lixo comum nem baterias: eles tiram vidas!</p>
+        <p>&#9658; Resíduo reciclável que cai no chão = erro. Orgânicos podem virar adubo; rejeitos não são recicláveis.</p>
+        <p>&#9658; Embalagens devem estar vazias e sem restos. Nem toda embalagem plástica é reciclável: siga a coleta local.</p>
+        <p>&#9658; Não toque em cacos, pilhas ou baterias. Afaste-se e chame um adulto; baterias precisam de ponto especial.</p>
         <p>&#9658; Itens especiais: &#9200; tempo, &#11088; pontos, &#128737; escudo, &#129522; ímã, &#127807; bônus x2.</p>
         <p>&#9658; Cada fase tem uma <b>mecânica própria</b> (vento, correnteza, rodízio, gelo, maré, miragem, sequência, poluição e os ventos de Crisópolis). Leia a dica no início!</p>
         <p>&#9658; Cumpra a <b>missão da fase</b> e desbloqueie <b>conquistas</b> para ganhar eco-pontos.</p>
@@ -102,6 +122,7 @@
       <canvas id="game-canvas" width="1280" height="720"></canvas>
     </div>
     <button id="btn-pause-dom" class="btn btn-pause-dom" title="Pausar (P)" aria-label="Pausar">&#10074;&#10074;</button>
+    <button id="btn-game-voice" class="btn btn-game-voice" title="Repetir explicação" aria-label="Repetir explicação do Crisoman">&#128266;</button>
     <div id="mobile-controls">
       <div class="mc-group mc-left">
         <button id="mc-left" class="mc-btn" aria-label="Mover para a esquerda">&#9664;</button>

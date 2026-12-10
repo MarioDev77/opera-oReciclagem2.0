@@ -22,12 +22,65 @@
 
   let currentScreen = 'menu';
   let difficulty = 'medium';
+  let gameMode = 'challenge';
   let game = null;
   let lastResult = null;
   let scoreSaved = false;
+  const lessonQuestions = [
+    { type:'mat_paper', label:'uma folha de papel', bin:'paper', answer:'Papel' },
+    { type:'mat_pet_bottle', label:'uma garrafa PET', bin:'plastic', answer:'Plástico' },
+    { type:'mat_glass_bottle', label:'uma garrafa de vidro', bin:'glass', answer:'Vidro' },
+    { type:'mat_metal_can', label:'uma lata de alumínio', bin:'metal', answer:'Metal' },
+  ];
+  let lessonIndex = 0, lessonCorrect = false;
+
+  function speakLesson(text) {
+    if (!Storage.settings.voice || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'pt-BR';
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice = voices.find(v => /^pt-BR$/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang)) || null;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function showLessonQuestion() {
+    const q = lessonQuestions[lessonIndex];
+    if (!q) {
+      $('#learn-question-title').textContent = 'Muito bem, pequeno guardião!';
+      $('#learn-question-image').style.display = 'none';
+      $('#learn-answers').innerHTML = '';
+      $('#learn-feedback').textContent = 'Você conheceu as quatro lixeiras. Agora pode praticar no seu ritmo!';
+      $('#learn-dialog').textContent = 'Parabéns! Vamos cuidar do nosso planeta juntos!';
+      $('#btn-start-learning').disabled = false;
+      speakLesson($('#learn-dialog').textContent);
+      return;
+    }
+    lessonCorrect = false;
+    $('#learn-question-title').textContent = 'Onde devemos descartar ' + q.label + '?';
+    $('#learn-question-image').src = 'assets/sprites/' + q.type + '.png';
+    $('#learn-question-image').alt = q.label;
+    $('#learn-question-image').style.display = '';
+    $('#learn-feedback').textContent = '';
+    const answers = $('#learn-answers'); answers.innerHTML = '';
+    [['paper','Papel · azul'],['plastic','Plástico · vermelho'],['glass','Vidro · verde'],['metal','Metal · amarelo']].forEach(([bin,label]) => {
+      const b = document.createElement('button'); b.className = 'btn learn-answer'; b.textContent = label;
+      b.addEventListener('click', () => {
+        if (lessonCorrect) return;
+        const right = bin === q.bin;
+        const message = right ? (q.type === 'mat_pet_bottle' ? 'Isso mesmo! A garrafa PET é feita de plástico. Ela vai na lixeira vermelha!' : 'Isso mesmo! ' + q.label + ' vai na lixeira ' + label.toLowerCase() + '!') : ('Quase lá! ' + q.label + ' é ' + q.answer.toLowerCase() + '. Ela vai na lixeira ' + [['paper','azul'],['plastic','vermelha'],['glass','verde'],['metal','amarela']].find(x => x[0] === q.bin)[1] + '. Vamos aprender juntos!');
+        $('#learn-feedback').textContent = message;
+        $('#learn-dialog').textContent = message;
+        speakLesson(message);
+        if (right) { lessonCorrect = true; b.classList.add('correct-answer'); const next = document.createElement('button'); next.className='btn btn-small'; next.textContent='PRÓXIMA PERGUNTA'; next.addEventListener('click', () => { lessonIndex++; showLessonQuestion(); }); answers.appendChild(next); }
+      });
+      answers.appendChild(b);
+    });
+  }
 
   /* ---------- navegação ---------- */
   function show(name) {
+    if (name !== 'learn' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     $$('.screen').forEach(s => s.classList.remove('active'));
     $('#screen-' + name).classList.add('active');
     currentScreen = name;
@@ -150,7 +203,8 @@
   }
 
   /* ---------- jogo ---------- */
-  function startGame(levelIndex) {
+  function startGame(levelIndex, mode) {
+    gameMode = mode || gameMode;
     enterLandscapeFullscreen();
     if (game) game.stop();
     game = new Game($('#game-canvas'), onGameEnd);
@@ -158,19 +212,19 @@
     document.querySelectorAll('.mc-btn.active').forEach(b => b.classList.remove('active'));
     game.applyLayout(curLayout || Game.computeLayout(window.innerWidth, window.innerHeight), curSafe, IS_TOUCH, window.devicePixelRatio);
     show('game');
-    game.start(levelIndex, difficulty);
+    game.start(levelIndex, difficulty, gameMode);
     applyLayout();
   }
 
   function onGameEnd(result) {
     lastResult = result;
     scoreSaved = false;
-    if (result.win) {
+    if (result.win && gameMode === 'challenge') {
       Storage.unlockLevel(Math.min(result.levelId + 1, LEVELS.length));
       Storage.setStars(result.levelId, result.stars);
     }
     Storage.addTotals(result.hits, result.win);
-    const earned = awardRewards(result);
+    const earned = gameMode === 'challenge' ? awardRewards(result) : [];
     Storage.save();
     fillResults(result);
     renderRewards(earned);
@@ -236,8 +290,9 @@
     $('#btn-next').style.display = (r.win && r.levelId < LEVELS.length) ? '' : 'none';
     /* ranking */
     $('#rank-name').value = Storage.settings.name || (TEST_MODE.unlockAll ? TEST_MODE.user : '');
-    $('#rank-save').style.display = r.score > 0 ? '' : 'none';
-    renderRanking(-1);
+    $('#ranking-box').style.display = gameMode === 'challenge' ? '' : 'none';
+    $('#rank-save').style.display = gameMode === 'challenge' && r.score > 0 ? '' : 'none';
+    if (gameMode === 'challenge') renderRanking(-1);
   }
 
   function renderRanking(highlight) {
@@ -270,7 +325,19 @@
   });
 
   /* ---------- botões ---------- */
-  $('#btn-play').addEventListener('click', () => { AudioFX.click(); renderLevels(); show('levels'); });
+  $('#btn-play').addEventListener('click', () => { AudioFX.click(); gameMode = 'challenge'; renderLevels(); show('levels'); });
+  $('#btn-learn').addEventListener('click', () => { AudioFX.click(); lessonIndex = 0; $('#btn-start-learning').disabled = true; show('learn'); showLessonQuestion(); speakLesson($('#learn-dialog').textContent); });
+  $('#btn-start-learning').addEventListener('click', () => { if (!$('#btn-start-learning').disabled) startGame(0, 'learn'); });
+  $('#btn-game-voice').addEventListener('click', function () {
+    Storage.settings.voice = !Storage.settings.voice; Storage.save();
+    this.textContent = Storage.settings.voice ? '🔊' : '🔇';
+    this.setAttribute('aria-label', Storage.settings.voice ? 'Repetir explicação do Crisoman' : 'Ativar voz do Crisoman');
+    if (!Storage.settings.voice && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    else if (game) game.repeatLesson();
+  });
+  $('#btn-repeat-lesson').addEventListener('click', () => speakLesson($('#learn-dialog').textContent));
+  $('#btn-voice-lesson').addEventListener('click', function () { Storage.settings.voice = !Storage.settings.voice; Storage.save(); this.setAttribute('aria-pressed', String(Storage.settings.voice)); this.textContent = 'ÁUDIO: ' + (Storage.settings.voice ? 'LIGADO' : 'DESLIGADO'); if (!Storage.settings.voice && 'speechSynthesis' in window) window.speechSynthesis.cancel(); else speakLesson($('#learn-dialog').textContent); });
+  $('#btn-motion').addEventListener('click', function () { Storage.settings.reducedMotion = !Storage.settings.reducedMotion; Storage.save(); document.body.classList.toggle('reduce-motion', Storage.settings.reducedMotion); this.setAttribute('aria-pressed', String(Storage.settings.reducedMotion)); this.textContent = 'REDUZIR ANIMAÇÕES: ' + (Storage.settings.reducedMotion ? 'SIM' : 'NÃO'); });
   $('#btn-achv').addEventListener('click', () => { AudioFX.click(); renderAchievements(); show('achv'); });
   $('#btn-howto').addEventListener('click', () => { AudioFX.click(); show('howto'); });
   $('#btn-fullscreen').addEventListener('click', () => { AudioFX.click(); toggleFullscreen(); });
@@ -298,17 +365,26 @@
   });
   $('#btn-rotate-quit').addEventListener('click', () => {
     if (game) game.stop();
+    gameMode = 'challenge';
     autoPaused = false; renderLevels(); show('levels');
   });
   $('#btn-quit').addEventListener('click', () => {
     if (game) game.stop();
+    gameMode = 'challenge';
     $('#overlay-pause').classList.remove('active');
     renderLevels(); show('levels');
   });
 
-  $('#btn-next').addEventListener('click', () => { AudioFX.click(); startGame(Math.min(lastResult.levelIndex + 1, 7)); });
+  $('#btn-next').addEventListener('click', () => { AudioFX.click(); startGame(Math.min(lastResult.levelIndex + 1, LEVELS.length - 1)); });
   $('#btn-replay').addEventListener('click', () => { AudioFX.click(); startGame(lastResult.levelIndex); });
-  $('#btn-menu2').addEventListener('click', () => { AudioFX.click(); renderLevels(); show('levels'); });
+  $('#btn-menu2').addEventListener('click', () => { AudioFX.click(); gameMode = 'challenge'; renderLevels(); show('levels'); });
+
+  document.body.classList.toggle('reduce-motion', !!Storage.settings.reducedMotion);
+  $('#btn-voice-lesson').setAttribute('aria-pressed', String(Storage.settings.voice));
+  $('#btn-voice-lesson').textContent = 'ÁUDIO: ' + (Storage.settings.voice ? 'LIGADO' : 'DESLIGADO');
+  $('#btn-game-voice').textContent = Storage.settings.voice ? '🔊' : '🔇';
+  $('#btn-motion').setAttribute('aria-pressed', String(Storage.settings.reducedMotion));
+  $('#btn-motion').textContent = 'REDUZIR ANIMAÇÕES: ' + (Storage.settings.reducedMotion ? 'SIM' : 'NÃO');
 
   function pauseGame(v) {
     if (!game || !game.running) return;
