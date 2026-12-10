@@ -95,7 +95,7 @@
     const screen = $('#screen-' + name);
     if (name === 'results' && lastResult) {
       const level = LEVELS[lastResult.levelIndex];
-      screen.style.setProperty('--scene-image', 'url("assets/backgrounds/bg' + level.bg + '.jpg")');
+      screen.style.setProperty('--scene-image', 'url("/assets/backgrounds/bg' + level.bg + '.jpg")');
     }
     screen.classList.add('active');
     currentScreen = name;

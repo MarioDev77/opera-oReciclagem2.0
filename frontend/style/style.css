@@ -438,7 +438,7 @@ body.simple-instructions .howto-body p:nth-child(n+4){display:none;}
 /* As telas de apoio compartilham o cenário natural e os painéis luminosos
    do menu e do aprendizado, mantendo as imagens próprias de cada fase. */
 #screen-levels,#screen-howto,#screen-results,#screen-achv{
-  --scene-image:url('../assets/backgrounds/bg1.jpg');
+  --scene-image:url('/assets/backgrounds/bg1.jpg');
   background-image:linear-gradient(180deg,rgba(5,30,20,.3),rgba(5,28,18,.66)),var(--scene-image);
   background-size:cover;background-position:center;background-repeat:no-repeat;
 }
